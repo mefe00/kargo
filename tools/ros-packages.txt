@@ -22,3 +22,4 @@ ros-jazzy-foxglove-bridge
 
 # Developer tools
 shellcheck
+tmux
