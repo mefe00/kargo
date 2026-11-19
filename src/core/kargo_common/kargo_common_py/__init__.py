@@ -12,4 +12,4 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""KARGO shared Python helpers (QoS presets etc. arrive in T-004)."""
+"""KARGO shared Python helpers: QoS presets (qos.py)."""
