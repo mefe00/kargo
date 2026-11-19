@@ -50,3 +50,22 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
   ve `[kargo] note:` satırı. Son olarak iki terminalde `ros2 run demo_nodes_cpp talker` /
   `ros2 run demo_nodes_py listener` çalıştır, sonra birinde `KARGO_ROS_DOMAIN_ID=7 source tools/env.sh`
   yapıp listener'ı yeniden başlat → mesajlar kesilir, çünkü artık farklı "kanallardasınız".
+
+## 2026-11-19 · T-003 — kargo_interfaces: msg/srv/action tanımları
+- Kavram: **IDL ve rosidl.** `.msg/.srv/.action` dosyaları bir arayüz tanım dilidir (IDL); `rosidl` bunlardan
+  C++ ve Python kodunu üretir. Gömülü benzetmesiyle: bir CAN DBC dosyasından C başlık dosyası üreten araç.
+  Tanımı bir kez yazarsın, her dil aynı yapıyı kullanır.
+- Kavram: **msg / srv / action farkı.** msg = yayın (CAN çerçevesi gibi, herkes dinleyebilir); srv = istek-cevap
+  (Modbus sorgusu gibi, kısa sürer); action = uzun süren iş, ilerleme bildirimi ve iptal hakkıyla (ilerleme
+  kesmesi veren ve durdurulabilen bir DMA aktarımı gibi). `GoToStation` dakikalar sürer, bu yüzden action.
+- Kavram: **Güvenli varsayılan (fail-safe default).** Doldurulmamış mesajda her alan 0'dır. Bu yüzden her enum'da
+  0 = `UNKNOWN` ve arbiter "izin listesi" kullanır: yalnızca OK/SLOW hareket eder, gerisi durur. Bir GPIO'nun
+  reset değerinin motoru kapalı tutması gibi. Güvenlik incelemesi aynı hatanın iki gizli örneğini daha buldu:
+  boş bir hız sınırı isteği "iptal" anlamına geliyordu, boş bir motor durumu "sağlıklı" görünüyordu.
+- Neden bu yol: Kurallar yalnızca belgede kalsaydı zamanla unutulurdu; `test_interfaces.py` her tanım dosyasını
+  tarar (yorum var mı, sabit uint8 mi, sıfırın adı UNKNOWN mı). Testin gerçekten işe yaradığını görmek için dosya
+  bilerek bozuldu ve testin yakaladığı görüldü (mutasyon testi). Alternatif: kod incelemesine güvenmek.
+- Alıştırma: İki terminal aç. Birinde `ros2 topic echo /demo_safety`, diğerinde
+  `ros2 topic pub --once /demo_safety kargo_interfaces/msg/SafetyState "{}"` → `level: 0` (UNKNOWN) ve
+  `speed_limit: 0.0` görürsün: boş mesaj "dur" demek. Sonra `"{level: 2, speed_limit: 0.3}"` ile SLOW gönder.
+  Bonus: `ros2 interface show kargo_interfaces/action/GoToStation` ile goal/result/feedback bölümlerini incele.

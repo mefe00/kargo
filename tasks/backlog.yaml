@@ -111,7 +111,7 @@ tasks:
   - id: T-003
     title: "kargo_interfaces — msg/srv/action tanımları"
     phase: P0
-    status: todo
+    status: done
     depends_on: [T-001]
     hardware: none
     read_first: [docs/04_arayuz_sozlesmeleri.md, contracts/topics.yaml]
@@ -126,7 +126,7 @@ tasks:
       - "contracts/topics.yaml'da geçen tüm kargo_interfaces tipleri mevcut"
     tests: ["Basit pytest: tüm tipler import edilebilir ve örneklenebilir"]
     learn: [IDL, msg/srv/action farkı, rosidl]
-    notes: ""
+    notes: "DONE 2026-11-19 (Jetson, native Jazzy; branch task/T-003-interfaces). 10 msg + 3 srv + 2 action; ros2 interface package: 15 tip, ros2 interface show 15/15. colcon test kargo_interfaces: 62 test 0 hata (test_interfaces.py 51 + lint); tüm çalışma alanı 86 test 0 hata. Tanım kuralları (docs/04 §5, test_interfaces.py otomatik denetler): enum uint8 + sabit, 0 = *_UNKNOWN (istisna MODE_BOOT; bit alanı MotorState.ERROR_* 0 = bayrak yok); her alanda anlam/birim yorumu; bilinmeyen sayı NaN, sınır yok +inf, sınırlarda NaN en kısıtlayıcı. Mutasyon testi: yorum silme, uint16 sabit ve eksik sıfır değeri testlerce yakalandı. Kararlar: SafetyState'e LEVEL_UNKNOWN=0 (STOP sayılır) eklendi; arbiter durum kapısı izin listesine çevrildi (docs/05 §3 kural 4, docs/01). safety-reviewer: koşullu onay, blocker yok; düzeltilenler: SpeedLimitRequest (validity<=0 geçersiz, iptal +inf, aracı asla durduramaz, taban T-014), MotorState.feedback_valid + last_feedback (boş mesaj sağlıklı görünmez), F-20 bayat durum satırı, hazne kapısı izin listesi, PIN topic'leri kara kutu/Foxglove dışı, yorum düzeltmeleri. Ertelenenler T-014/T-017/T-018/T-050 notes'ta. CMake notu: ament_add_pytest_test APPEND_ENV değerin başına yol ayırıcı ekler; yol olmayan değişken için ENV kullan."
 
   - id: T-004
     title: "kargo_common — QoS presetleri, TopicWatchdog, yardımcılar"
@@ -399,7 +399,7 @@ tasks:
       - "safety-reviewer ONAY"
     tests: ["gtest: arbiter_core_test (her kural), state_machine_test (tüm geçişler + geçersizler)", "launch_testing: arbiter_node_test"]
     learn: [güvenlik tasarımı, default-deny, saf fonksiyon + ince düğüm deseni]
-    notes: ""
+    notes: "T-003 safety-reviewer'dan devredilen kararlar (başlamadan çöz): (S2) state_timeout parametresi (değer TBD) ve /system/state asgari 1 Hz hızı: değişimde hemen + periyodik daha hızlı yayın gerekiyorsa sözleşme değişir -> ADR; F-20 testleri (hiç gelmeyen/bayat/gelecek damgalı durum -> sıfır). (S3) ESTOP mandalının tek sahibi: öneri system_state (MODE_ESTOP) mandallı, health_monitor ESTOP'u neden sürdükçe yayınlar; REQUEST_RESET ham nedenlere bakar (estop_hw, eğim), SafetyState'e değil; kargo_mission'dan gelen RESET reddedilir (requester alanı istemcinin beyanı, yetki değil; gerekirse ayrı /system/reset servisi, ADR). (S4) DEGRADED: docs/01 §4 (teleop>mission>nav, kapı {AUTONOMOUS, MANUAL}) ile docs/05 §3 (DEGRADED dahil, kaynak seçimi tanımsız) çelişiyor. Seçenek a: mod ve sağlık ayrı eksen (SystemState'e bool degraded alanı); seçenek b: DEGRADED -> yalnız mission>nav, teleop asla; MANUAL'da kritik olmayan arıza -> MANUAL kalır + degraded limiti. Karar + docs/01 ile docs/05 hizalanır + test. (N1) speed_limit her seviyede min() ile; varsayılan 0.0 dur demek, health_monitor v0 +inf yazmalı; NaN/<0/SLOW'da sonsuz -> STOP; isfinite ile kontrol. (N2) Açısal hız da sınırlanmalı: w_cap = max_angular * v_cap / max_linear veya mesaja max_angular_speed alanı. SpeedLimitRequest tabanı (değer TBD) parametre. (N6) Arbiter callback'te yalnız level/speed_limit/stamp önceden ayrılmış belleğe kopyalanır (string dizileri değil). Testler: level ve mode için 0..255 taraması (yalnız izinliler hareket), SpeedLimitRequest validity<=0 / stamp=0 / gelecek damgası / NaN / taban altı / bilinmeyen kaynak, DEGRADED kaynak seçimi, RESET reddi ve RESET sonrası IDLE."
 
   - id: T-015
     title: "udev kuralları ve kalıcı cihaz isimleri"
@@ -466,7 +466,7 @@ tasks:
       - "max_on_ms aşılırsa kilit zorla kapanır ve SafetyEvent yayınlanır (F-11; mock testi + bench)"
     tests: ["gtest: keypad_debounce_test (sahte zaman), lock_max_on_test (MockLock)", "Bench prosedürü"]
     learn: [libgpiod, matris tarama, debounce, pluginlib]
-    notes: "KISMEN BLOCKED (2026-11-19): keypad/kilit/E-stop donanımı yok — bench kriterleri (E-stop ≤50 ms, 16 tuş, kilit darbesi ölçümü, max_on_ms bench kısmı) bekler. Saf mantık ve mock testleri (keypad_debounce_test, lock_max_on_test) donanımsız yapılabilir."
+    notes: "KISMEN BLOCKED (2026-11-19): keypad/kilit/E-stop donanımı yok — bench kriterleri (E-stop ≤50 ms, 16 tuş, kilit darbesi ölçümü, max_on_ms bench kısmı) bekler. Saf mantık ve mock testleri (keypad_debounce_test, lock_max_on_test) donanımsız yapılabilir. T-003 safety-reviewer'dan (N7): /safety/estop_hw std_msgs/Bool, varsayılan false = basılı değil (yasak listesi mantığı); düğüm ölürse mesaj gelmez -> watchdog'a ekle (T-018). Fiziksel güç kesme yine çalışır."
 
   - id: T-018
     title: "Diagnostics ve health_monitor v1"
@@ -488,7 +488,7 @@ tasks:
       - "Lidar kablosu çekilince araç ≤ 0.5 s içinde STOP'a geçer (bench)"
     tests: ["launch_testing: health_monitor_test", "Bench prosedürü"]
     learn: [diagnostics, watchdog tasarımı, durum birleştirme]
-    notes: ""
+    notes: "T-003 safety-reviewer'dan: (S5) dizi yayınlanmaya devam ederken tek kartın geri bildirimi kesilirse MotorState.feedback_valid=false olmalı ve F-03/F-19 tetiklenmeli (yalnız topic watchdog yetmez) -> test. (N7) /safety/estop_hw sessizliği (düğüm öldü) watchdog listesine eklenmeli (dev_proto_v0 watchdog listesinde yok)."
 
   - id: T-019
     title: "Bringup v0 — robot.launch.py (profil × saha × mod) ve contract_test"
@@ -739,7 +739,7 @@ tasks:
       - "safety-reviewer ONAY"
     tests: ["gtest: compartment_fsm_test, credential_test", "pytest: pin_provider_test", "launch_testing: mock backend'lerle uçtan uca"]
     learn: [durum makinesi, güvenli karşılaştırma, servis tasarımı]
-    notes: ""
+    notes: "T-003 safety-reviewer'dan: (S6) hazne kapısı izin listesi testleri: kapak/kilit UNKNOWN veya FAULT iken AUTONOMOUS reddi; AUTONOMOUS'ta kilit UNLOCKED -> STOP; /compartment/state bayat -> STOP; haznesiz profiller için açık compartment.required bayrağı (varsayılan true). (S7) anahtarlı hash şeması seç (ör. HMAC + cihaz sırrı; kısa PIN'in tuzsuz hash'i gizli değil), düz/hash karşılaştırma uyuşmazlığının davranışı; KeyEvent/Credential/expected credential/execute_delivery goal'lerinin log, bag ve Foxglove'a düşmediği testi. (N8) negatif timeout Duration ve boş/aktif olmayan delivery_id reddi."
 
   - id: T-051
     title: "kargo_mission — teslimat FSM ve ExecuteDelivery"
