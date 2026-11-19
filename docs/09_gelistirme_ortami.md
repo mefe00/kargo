@@ -131,5 +131,12 @@ gerekmedi. `setup_jetson.sh` her çalıştığında güç modunu ve listeyi yaln
   üzerinde çalıştır.
 - **Donanım/GPU işleri** (P1, P3–P6 saha kısımları): Jetson'a SSH (ör. VS Code Remote-SSH) ile
   bağlanıp Claude Code'u orada çalıştır veya laptopta yazıp Jetson'da derle/çalıştır.
+- Jetson'a SSH (ekransız çalışma, 2026-11-19'da kuruldu): `ssh mefe@<jetson-ip>` (IP: Jetson'da
+  `hostname -I`). Kampüs Wi-Fi'si cihazların birbirini görmesini engelliyorsa: laptopu Jetson'ın
+  **USB-C** portuna kabloyla bağla → Jetson'ın USB ağ arayüzü (`l4tbr0`) sabit `192.168.55.1`
+  adresinde: `ssh mefe@192.168.55.1`.
+- Oturumu `tmux` içinde aç ki SSH koparsa Claude Code çalışmaya devam etsin:
+  `tmux new -A -s kargo`, sonra `cd ~/kargo && claude` (son konuşmaya dönmek için `claude --continue`).
+  Kopunca tekrar bağlan ve `tmux attach -t kargo`.
 - Her oturumda Claude Code `CLAUDE.md`'yi otomatik okur. Başlangıç komutu: `/task next`.
 - Kullanışlı skill'ler: `/task`, `/new-driver`, `/bench-test`, `/adr`, `/explain`, `/perf-check`.
