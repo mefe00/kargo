@@ -186,7 +186,7 @@ tasks:
   - id: T-010a
     title: "IKA Tank v7'nin derlenmesi ve iki karta yüklenmesi"
     phase: P1
-    status: todo
+    status: blocked
     depends_on: []
     hardware: bench
     read_first: [firmware/hoverboard_foc/README.md, firmware/CLAUDE.md]
@@ -204,12 +204,12 @@ tasks:
       - "İki kart da yüklendi; açılışta normal bip, 0xABD3 başlıklı geri bildirim çerçeveleri görülüyor (basit seri okuma)"
     tests: ["Host testi", "Bench prosedürü"]
     learn: [ARM GNU araç zinciri, STM32 yükleme, sürüm izlenebilirliği (SHA256)]
-    notes: "Claude Code yükleme yapmaz; komutları hazırlar, yüklemeyi kullanıcı yapar."
+    notes: "BLOCKED (2026-11-19): kartlar yok — hoverboard kartları kullanıcının yanında değil. Derleme + host testi kartsız yapılabilir; yükleme ve açılış doğrulaması kartları bekler. Claude Code yükleme yapmaz; komutları hazırlar, yüklemeyi kullanıcı yapar."
 
   - id: T-010
     title: "IKA Tank v7 protokolünün tezgahta doğrulanması"
     phase: P1
-    status: todo
+    status: blocked
     depends_on: [T-002, T-010a]
     hardware: bench
     read_first: [docs/hardware/hoverboard_protokol.md, firmware/hoverboard_foc/README.md, docs/02_donanim.md, docs/05_guvenlik.md]
@@ -234,12 +234,12 @@ tasks:
       - "Bayraksız sıfır komutta aktif tutuş (teker elle zor döner) ve coast bayrağında serbest dönüş gözlendi"
     tests: ["Bench prosedürü (S6)"]
     learn: [seri protokol çözümleme, checksum, firmware zaman aşımı, kalibrasyon]
-    notes: ""
+    notes: "BLOCKED (2026-11-19): kartlar yok — tüm kabul kriterleri tezgahta gerçek kart ister."
 
   - id: T-010b
     title: "Hoverboard firmware v8 — otonomiye uygun ayarlar"
     phase: P1
-    status: todo
+    status: blocked
     depends_on: [T-010]
     hardware: bench
     read_first: [firmware/hoverboard_foc/README.md, docs/hardware/hoverboard_protokol.md, firmware/CLAUDE.md, docs/05_guvenlik.md]
@@ -261,7 +261,7 @@ tasks:
       - "Mevcut manuel sürüş kodu v8 ile uyumluluk notu (değişen çerçeve uzunluğu) README_TR.md'de"
     tests: ["test_firmware_host.py (host GCC)", "Bench prosedürü"]
     learn: [gömülü firmware'de güvenlik zaman aşımları, odometri çözünürlüğü]
-    notes: "Kullanıcı onayı olmadan başlama; firmware değişikliği kullanıcının kararıdır."
+    notes: "BLOCKED (2026-11-19): kartlar yok — bench kriterleri kart ister; ayrıca T-010'a bağımlı. Kullanıcı onayı olmadan başlama; firmware değişikliği kullanıcının kararıdır."
 
   - id: T-011
     title: "kargo_hardware — HoverboardUartSystem (ros2_control eklentisi)"
@@ -294,12 +294,12 @@ tasks:
       - "Tezgah: kablo çekilince diagnostics ERROR, hız durumu 0; geri takılınca otomatik toparlanma"
     tests: ["gtest: codec_test, transport_mock_test, system_interface_test", "Bench prosedürü"]
     learn: [ros2_control mimarisi, HAL tasarımı, lock-free tampon, birim dönüşümü sınırda]
-    notes: ""
+    notes: "KISMEN BLOCKED (2026-11-19): kartlar yok — 'Tezgah:' kriterleri ve Jetson'da read()+write() ölçümü kartları bekler; T-010 golden vector'leri de bekleniyor. Yazılım kısmı (codec + doküman §6 vektörleri, mock transport, SystemInterface testleri) kullanıcı onayıyla T-010'dan önce başlatılabilir."
 
   - id: T-012
     title: "Controller yapılandırması ve odometri kalibrasyonu"
     phase: P1
-    status: todo
+    status: blocked
     depends_on: [T-011, T-013, T-014]
     hardware: vehicle
     read_first: [docs/adr/0003-ros2-control-donanim-soyutlama.md, contracts/tf_tree.yaml]
@@ -317,7 +317,7 @@ tasks:
       - "Jazzy diff_drive_controller parametre adları resmi dokümandan doğrulandı (notes)"
     tests: ["Saha prosedürü + bag kaydı (S6/S7)"]
     learn: [diff-drive kinematiği, skid-steer kayması, odometri kalibrasyonu]
-    notes: ""
+    notes: "BLOCKED (2026-11-19): kartlar yok — araç zeminde sürülemiyor; odometri kalibrasyonu T-011 tezgah kısmını bekler. controllers.yaml üretimi ve parametre adı doğrulaması sim profiliyle önceden yapılabilir."
 
   - id: T-013
     title: "Teleop — joystick/klavye, deadman"
@@ -429,7 +429,7 @@ tasks:
       - "max_on_ms aşılırsa kilit zorla kapanır ve SafetyEvent yayınlanır (F-11; mock testi + bench)"
     tests: ["gtest: keypad_debounce_test (sahte zaman), lock_max_on_test (MockLock)", "Bench prosedürü"]
     learn: [libgpiod, matris tarama, debounce, pluginlib]
-    notes: ""
+    notes: "KISMEN BLOCKED (2026-11-19): keypad/kilit/E-stop donanımı yok — bench kriterleri (E-stop ≤50 ms, 16 tuş, kilit darbesi ölçümü, max_on_ms bench kısmı) bekler. Saf mantık ve mock testleri (keypad_debounce_test, lock_max_on_test) donanımsız yapılabilir."
 
   - id: T-018
     title: "Diagnostics ve health_monitor v1"
