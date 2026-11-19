@@ -12,4 +12,64 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""KARGO profile/site loader and validator (implemented in T-005)."""
+"""
+KARGO profile x site x mode loader and validator.
+
+Typical launch-time use (T-019)::
+
+    from kargo_config import load_validated, all_params
+    config = load_validated('sim', 'teleop', 'sim_campus')   # raises ConfigError (F-17)
+    documents = all_params(config)                           # only validated configs
+"""
+
+from .loader import deep_merge, load_profile, load_site, Profile, Site
+from .modes import MODE_SUBSYSTEMS, MODES
+from .params import (
+    all_params,
+    controllers_params,
+    depth_camera_params,
+    diff_drive_controller_params,
+    lidar_params,
+    motion_arbiter_params,
+)
+from .policy import load_policy
+from .report import ConfigError, Issue, Report, Severity
+from .tree import TBD
+from .validation import (
+    ensure_valid,
+    load_validated,
+    tbd_checklist,
+    validate,
+    validate_profile,
+    validate_site,
+    ValidatedConfig,
+)
+
+__all__ = [
+    'MODES',
+    'MODE_SUBSYSTEMS',
+    'TBD',
+    'ConfigError',
+    'Issue',
+    'Profile',
+    'Report',
+    'Severity',
+    'Site',
+    'ValidatedConfig',
+    'all_params',
+    'controllers_params',
+    'deep_merge',
+    'depth_camera_params',
+    'diff_drive_controller_params',
+    'ensure_valid',
+    'lidar_params',
+    'load_policy',
+    'load_profile',
+    'load_site',
+    'load_validated',
+    'motion_arbiter_params',
+    'tbd_checklist',
+    'validate',
+    'validate_profile',
+    'validate_site',
+]
