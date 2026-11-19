@@ -24,6 +24,52 @@ T-002 bu dokümandaki adımları script'lere (`tools/`) ve devcontainer'a dönü
   4.6 belgeleri L4T R39.2.0 ile doğrulanmış; JetPack 7.2.1 (R39.2.1) üzerinde önce temiz bir ortamda
   örnek veriyle doğrula, sonra projeye al.
 
+### Kurulum script'i (T-002)
+Tekrarlanabilir kurulum `tools/setup_jetson.sh` ile yapılır. Script **idempotent**: her adım önce
+kontrol eder, yalnızca eksik olanı yapar; ikinci çalıştırma `Summary: 0 change(s)` der.
+
+```bash
+cd ~/kargo
+tools/setup_jetson.sh --check          # neyin eksik olduğunu listeler; root gerekmez, hiçbir şey değiştirmez
+sudo tools/setup_jetson.sh             # eksikleri uygular (sudo ile, kendi kullanıcı hesabından)
+sudo tools/setup_jetson.sh --refresh   # ek olarak rosdep önbelleğini tazeler
+source tools/env.sh                    # her yeni terminalde; istersen ~/.bashrc'ye kendin ekle
+```
+
+Adımlar: ön kontrol (aarch64, Ubuntu 24.04, L4T R39, UTF-8; güç modu ve L4T yalnızca yazdırılır) →
+apt `universe` bileşeni → ROS 2 apt deposu (`ros2-apt-source` paketi; anahtarı kendisi yeniler) →
+`tools/ros-packages.txt` paketleri → `rosdep init` → `rosdep update` (kullanıcı adına, önbellek
+yoksa) → `rosdep install --from-paths src` (çalışma alanı sistem bağımlılıkları) → gruplar
+(`dialout`, `gpio`, `video`, `plugdev`).
+
+- Paket listesi `tools/ros-packages.txt`, laptop devcontainer'ı ile **ortak** tek kaynak.
+  Çalışma alanının `package.xml` bağımlılıkları buraya yazılmaz; onları rosdep kurar.
+- Script güç moduna (`nvpmodel`/`jetson_clocks`), `apt upgrade`'e ve `~/.bashrc`'ye **dokunmaz**.
+- Çıkış kodları: `0` tamam, `1` hata, `2` bekleyen adım var (`--check`).
+- `gpio` grubu erişimi gerçekten veriyor: `/dev/gpiochip*` `root:gpio 0660`, kural JetPack'in
+  `/lib/udev/rules.d/60-jetson-gpio-common.rules` dosyasında. Grup değişikliği yeniden oturum açınca geçerli olur.
+
+**Doğrulanan referans sistem (T-002, 2026-11-19):** Orin Nano 8GB Super devkit, NVMe 256 GB;
+L4T R39.2.1 (`nvidia-l4t-core 39.2.1`) = JetPack 7.2.1, Ubuntu 24.04.5, kernel 6.8.12-tegra.
+CUDA 13.2, cuDNN 9.20, TensorRT 10.16, VPI 4.1 kurulu; `nvidia-jetpack` meta-paketi kurulu değil
+(Q-13). `ros2-apt-source 1.3.0`, `rmw_fastrtps_cpp`, 358 `ros-jazzy-*` paketi (`/opt/ros/jazzy` 751 MB).
+
+**Karşılaşılan durumlar ve sorunlar:**
+- İlk çalıştırma: 872 yeni paket (indirme 346 MB, diskte +2,1 GB). Ayrıca bağımlılıkların istediği
+  13 Ubuntu kütüphanesi `noble-updates`'ten yükseltildi (zlib1g, libxml2, libsqlite3, libprotobuf,
+  poppler…). Bu genel bir `apt upgrade` değil; L4T/NVIDIA paketlerine dokunulmadı.
+- `ros-jazzy-nav2-bringup` Gazebo'yu da çekiyor (`nav2_minimal_tb3/tb4_sim`, `ros_gz_sim`,
+  `ros_gz_bridge`; 20 `gz`/`ros-gz` paketi, ~235 MB). Geliştirme için sorun değil; headless
+  operasyon imajında kendi launch'larımız hazır olunca listeden çıkarılabilir.
+- rosdep çalışma alanı için yalnızca `ros-jazzy-ament-cmake-clang-format`'ı ek olarak kurdu.
+- Zararsız uyarılar: `update-alternatives: warning: skip creation of ...man1...` (eksik man
+  sayfaları), `vcstools ... SyntaxWarning: invalid escape sequence` (Python 3.12).
+- `ros2 doctor`: 5/5 kontrol geçti. "X has been updated to a new version" uyarıları apt deposunun
+  rosdistro indeksinin gerisinde kalmasından geliyor (`apt list --upgradable` boş); `kargo_*`
+  paketleri rosdistro'da olmadığı için "Cannot find the latest versions" normal.
+- ROS `setup.bash`, `set -u` altında `AMENT_TRACE_SETUP_FILES: unbound variable` ile duruyor →
+  `env.sh` bunu çözüyor (§3).
+
 ### Cihaz izinleri ve isimleri (udev)
 Kodda `/dev/ttyUSB0` yok; profil `/dev/kargo/<ad>` sembolik bağlarını kullanır. Örnek kural
 (`tools/udev/99-kargo.rules`, T-015):
@@ -44,6 +90,11 @@ Kullanıcı grupları: `dialout` (seri), `gpio` (GPIO, kurulumda oluşturulur), 
 ### Güç modu
 `nvpmodel -q` ile mevcut modu kaydet; `docs/03_hesaplama_haritasi.md` §6.
 
+Referans Jetson'da doğrulandı (T-002, 2026-11-19): `/etc/nvpmodel.conf` →
+`nvpmodel_p3767_0003_super.conf`, modlar `15W(0) 25W(1) MAXN_SUPER(2)`, dosyadaki varsayılan 25W;
+`nvpmodel -q` → `MAXN_SUPER` (id 2). Yani JetPack 7.2.1'de Super modları listede, ek düzeltme
+gerekmedi. `setup_jetson.sh` her çalıştığında güç modunu ve listeyi yalnızca yazdırır, değiştirmez.
+
 ## 2. Laptop (Ubuntu 26.04, AMD Radeon iGPU, NVIDIA GPU yok)
 
 - ROS 2 Jazzy'nin resmi paketleri Ubuntu 24.04 içindir → laptopta **devcontainer** kullanılır:
@@ -55,8 +106,19 @@ Kullanıcı grupları: `dialout` (seri), `gpio` (GPIO, kurulumda oluşturulur), 
 
 ## 3. Ağ
 
-- Jetson ve laptop aynı ağda. `ROS_DOMAIN_ID` projeye özgü sabit bir değer (ör. 42).
+- Jetson ve laptop aynı ağda. `ROS_DOMAIN_ID=42`, projeye özgü sabit değer (`tools/env.sh`).
 - Operasyonda Jetson: `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` (DDS trafiği Wi-Fi'ye taşmaz).
+  `tools/env.sh` bunu **her zaman** ayarlar. Geçici değişiklik yalnızca açık değişkenle yapılır:
+  `KARGO_DISCOVERY_RANGE=SUBNET source tools/env.sh` (domain için `KARGO_ROS_DOMAIN_ID`).
+  `ROS_LOCALHOST_ONLY` Jazzy'de kullanımdan kalktı, kullanma.
+- **Tuzak (T-002'de bulundu):** Jazzy'nin `ros_environment` paketi `/opt/ros/jazzy/setup.bash`
+  source edilirken değişken boşsa `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` yapıyor
+  (`share/ros_environment/environment/1.ros_discovery.dsv`: `set-if-unset`). Yani yalnızca ROS'u
+  source etmek DDS'i alt ağa açar. "Önceden ayarlı değeri koru" mantığı bu yüzden işe yaramaz;
+  `env.sh` devralınan değeri ezer ve kabukta farklı bir değer varsa `[kargo] note:` ile söyler.
+  Kontrol: `printenv ROS_AUTOMATIC_DISCOVERY_RANGE` → `LOCALHOST`.
+- `env.sh`, `set -u` ile çalışan script'lerden de source edilebilir; ROS setup dosyaları tanımsız
+  değişken kullandığı için `nounset` onları yüklerken geçici olarak kapatılır.
 - Uzaktan izleme: Jetson'da `foxglove_bridge` (WebSocket), laptopta Foxglove uygulaması.
 - Geliştirmede laptop RViz'i ile doğrudan DDS gerekirse geçici olarak `SUBNET` kullanılır;
   kalıcı yapılandırma değildir.
