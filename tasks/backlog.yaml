@@ -23,7 +23,7 @@ tasks:
   - id: T-001
     title: "Repo ve colcon çalışma alanı iskeleti"
     phase: P0
-    status: todo
+    status: done
     depends_on: []
     hardware: none
     read_first: [CLAUDE.md, docs/01_mimari.md, contracts/packages.yaml, docs/07_kodlama_kurallari.md]
@@ -43,7 +43,7 @@ tasks:
       - "pre-commit run --all-files temiz"
     tests: ["ament_lint_auto (her pakette)"]
     learn: [colcon, ament_cmake, ament_python, package.xml bağımlılık türleri]
-    notes: ""
+    notes: "DONE 2026-11-19 (laptop, geçici ros:jazzy-ros-base Docker imajı; gerçek devcontainer T-002). colcon list: 5 paket. colcon build --symlink-install: 5/5, build loglarında uyarı yok. colcon test: 29 test, 0 hata (xmllint, copyright, lint_cmake her pakette; flake8/pep257 kargo_common ve kargo_config'te). pre-commit run --all-files: temiz (pre-commit 4.7.0, repo içindeki git dışı .venv'de; hook kurulu). Kararlar: lisans Apache-2.0; kargo_config ament_python, diğerleri ament_cmake; ament uncrustify/cpplint yerine kök .clang-format ile ament_clang_format; ruff, ament_flake8 ile uyumlu (99 sütun, tek tırnak, kargo_* üçüncü parti sayılır) — prob dosyasıyla doğrulandı; .clang-tidy --verify-config temiz. Açık: kargo_interfaces'te rosidl_generate_interfaces T-003'e kaldı (boş listeyi reddediyor); clang_format/cppcheck testleri ilk C++ kaynağıyla (T-004) devreye girer; ruff Ubuntu 24.04 apt'de yok, devcontainer/CI'da pip ile kurulmalı (T-002/T-007)."
 
   - id: T-002
     title: "Geliştirme ortamı — laptop devcontainer + Jetson kurulum scripti"
