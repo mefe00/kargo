@@ -1,0 +1,14 @@
+# Mission request to release the compartment lock, served by compartment_manager on
+# /compartment/request_open. The server checks the interlocks itself (vehicle stopped for at
+# least 1 s, mission in LOADING or UNLOADING; docs/05 §5) and refuses otherwise.
+# Final semantics are settled in T-050; adding fields later stays backward compatible.
+
+uint8 PURPOSE_UNKNOWN=0    # unset; always rejected
+uint8 PURPOSE_LOADING=1    # the courier puts the parcel in
+uint8 PURPOSE_UNLOADING=2  # the recipient takes the parcel out
+
+string delivery_id  # delivery the request belongs to
+uint8 purpose       # one of PURPOSE_*
+---
+bool accepted       # true if the lock was released
+string message      # reason when rejected, e.g. "vehicle moving"

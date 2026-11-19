@@ -1,0 +1,28 @@
+# End-to-end delivery: load at pickup, drive to drop-off, hand over, return. Served by
+# kargo_mission/mission_manager on /mission/execute_delivery. Codes are never logged in clear text
+# (docs/05 §5).
+
+# Goal
+string delivery_id                           # unique id from the operator or backend; echoed in DeliveryStatus
+string pickup_station                        # station id where the courier loads the parcel
+string dropoff_station                       # station id where the recipient picks the parcel up
+string return_station                        # station id to return to afterwards; empty = pickup_station
+string courier_code                          # credential expected from the courier (or its hash, see codes_hashed)
+string recipient_code                        # credential expected from the recipient (or its hash, see codes_hashed)
+bool codes_hashed                            # true: both codes are keyed hashes (scheme in T-050)
+builtin_interfaces/Duration loading_timeout  # longest wait for the courier to load; zero = site default, negative = rejected
+builtin_interfaces/Duration pickup_timeout   # longest wait for the recipient at drop-off; zero = site default, negative = rejected
+---
+# Result
+uint8 OUTCOME_UNKNOWN=0               # unset
+uint8 OUTCOME_DELIVERED=1             # recipient verified and the parcel was handed over
+uint8 OUTCOME_RETURNED_UNDELIVERED=2  # the recipient did not come; the parcel was brought back
+uint8 OUTCOME_NOT_LOADED=3            # the courier did not load before loading_timeout
+uint8 OUTCOME_FAILED=4                # navigation failure or safety fault; see message
+uint8 OUTCOME_CANCELED=5              # canceled by the client
+
+uint8 outcome   # one of OUTCOME_*
+string message  # detail for logs and the operator
+---
+# Feedback
+DeliveryStatus status  # current mission status, same content as /mission/status

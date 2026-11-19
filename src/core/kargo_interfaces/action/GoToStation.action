@@ -1,0 +1,25 @@
+# Drive to a named station of the current site, served by kargo_navigation/station_navigator on
+# /navigation/go_to_station. Resolves the station to a pose and calls Nav2 NavigateToPose; when
+# the path is blocked it waits and replans instead of recovering aggressively (docs/01 §8).
+
+# Goal
+string station_id  # station key from the site file (kargo_config sites/<site>.yaml)
+---
+# Result
+uint8 OUTCOME_UNKNOWN=0            # unset
+uint8 OUTCOME_ARRIVED=1            # reached the station within its tolerance
+uint8 OUTCOME_UNKNOWN_STATION=2    # station_id is not in the site file
+uint8 OUTCOME_NAVIGATION_FAILED=3  # Nav2 could not reach it (blocked, planning failure, timeout)
+uint8 OUTCOME_CANCELED=4           # canceled by the client or preempted
+
+uint8 outcome   # one of OUTCOME_*
+string message  # detail for logs and the operator
+---
+# Feedback
+uint8 PHASE_UNKNOWN=0     # unset
+uint8 PHASE_NAVIGATING=1  # following the path
+uint8 PHASE_WAITING=2     # path blocked, waiting before replanning
+
+uint8 phase                 # one of PHASE_*
+float32 distance_remaining  # [m] remaining path length; NaN if unknown
+float32 time_remaining      # [s] estimated time to arrival; NaN if unknown

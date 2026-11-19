@@ -1,0 +1,17 @@
+# Operator or mission request to change the system mode, served by kargo_safety/system_state on
+# /system/set_mode. The server applies only transitions in its table (T-014) and rejects the rest.
+# For REQUEST_RESET it checks the raw causes (e.g. estop_hw released, tilt below threshold),
+# not SafetyState, and it never ends in a moving mode.
+
+uint8 REQUEST_UNKNOWN=0     # unset; always rejected
+uint8 REQUEST_IDLE=1        # stop the current activity and go to IDLE
+uint8 REQUEST_MANUAL=2      # teleop mode; the deadman is still required for motion
+uint8 REQUEST_AUTONOMOUS=3  # navigation and mission mode
+uint8 REQUEST_RESET=4       # operator only (kargo_mission never sends it): leave FAULT/ESTOP once the raw causes are gone; ends in IDLE
+
+uint8 request     # one of REQUEST_*
+string requester  # who asks, e.g. "foxglove" or "kargo_mission"; recorded in the event log
+---
+bool accepted     # true if the transition was applied
+uint8 mode        # system mode after handling the request (SystemState MODE_*)
+string message    # reason when rejected, e.g. "ESTOP button still pressed"
