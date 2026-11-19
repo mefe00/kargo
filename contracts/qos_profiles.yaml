@@ -1,0 +1,62 @@
+# =============================================================================
+# KARGO — QoS Presetleri
+# Kodda yalnızca kargo_common::qos::<preset>() fonksiyonları kullanılır (T-004).
+# Python karşılığı: kargo_common_py.qos.<preset>()  (gerekirse)
+# Açıklama ve uyumluluk tablosu: docs/04_arayuz_sozlesmeleri.md §4
+# =============================================================================
+schema_version: 1
+
+presets:
+  sensor_image:
+    reliability: best_effort
+    durability: volatile
+    history: keep_last
+    depth: 1
+    why: "Yavaş tüketici eski kareyi değil en yenisini işlesin; kuyruk gecikmesi olmasın."
+
+  sensor_scan:
+    reliability: best_effort
+    durability: volatile
+    history: keep_last
+    depth: 5
+    why: "Tarama/tespit kısa süreli patlamalarda kaybolmasın ama birikmesin."
+
+  sensor_imu:
+    reliability: best_effort
+    durability: volatile
+    history: keep_last
+    depth: 10
+    why: "Yüksek frekanslı küçük mesajlar; EKF kısa bir tamponu tolere eder."
+
+  command:
+    reliability: reliable
+    durability: volatile
+    history: keep_last
+    depth: 1
+    why: "Komut kaybolmasın ama eski komut kuyrukta beklemesin. Tazelik arbiter'da timestamp ile."
+
+  state_latched:
+    reliability: reliable
+    durability: transient_local
+    history: keep_last
+    depth: 1
+    why: "Geç bağlanan abone (ör. yeniden başlayan düğüm, Foxglove) son durumu hemen alsın."
+
+  events:
+    reliability: reliable
+    durability: volatile
+    history: keep_last
+    depth: 50
+    why: "Tuş basımı, kimlik girişi, güvenlik olayı kaybolmamalı."
+
+  default_qos:
+    reliability: reliable
+    durability: volatile
+    history: keep_last
+    depth: 10
+    why: "ROS varsayılanı; özel ihtiyaç yoksa."
+
+rules:
+  - "Kendi sensör abonelerimiz BEST_EFFORT abone olur (her iki yayıncı türüyle uyumlu)."
+  - "Üçüncü parti üreticilerin gerçek QoS'u contract_test ile doğrulanır; gerekirse sürücü parametresi veya qos_overrides ile ayarlanır."
+  - "Deadline/liveliness politikaları kullanılmaz; tazelik kontrolü uygulama seviyesinde (timestamp + watchdog) yapılır — davranış RMW'den bağımsız ve test edilebilir olsun diye."

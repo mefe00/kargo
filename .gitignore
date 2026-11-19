@@ -1,0 +1,37 @@
+# colcon
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Kayıtlar ve büyük veriler
+bags/
+*.mcap
+*.db3
+tests/perf/*.log
+
+# Modeller (scriptle indirilir/üretilir)
+*.onnx
+*.engine
+*.plan
+models/
+
+# Sırlar
+.env
+.env.*
+secrets/
+
+# Editör/OS
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store

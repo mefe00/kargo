@@ -1,0 +1,61 @@
+# =============================================================================
+# Saha: marmara_maltepe — REFERANS SENARYO (taslak, P8 hedefi)
+# Marmara Üniversitesi Maltepe Küçükyalı Yerleşkesi
+# Bu dosya, nihai senaryonun mimariye nasıl oturduğunu göstermek için var.
+# Dış mekân rotaları GNSS/RTK gerektirir (ADR-0007). Konumlar TBD.
+# =============================================================================
+site:
+  id: marmara_maltepe
+  name: "Marmara Üniversitesi Maltepe Küçükyalı Yerleşkesi"
+  status: draft
+  environment: mixed
+  geodetic_origin: {lat: TBD, lon: TBD, alt: TBD}   # dış mekân bölgesi için (navsat_transform)
+
+zones:
+  - id: outdoor_main
+    type: outdoor
+    localization: gnss_ekf       # P8: global EKF + navsat_transform
+    map: maps/outdoor_main.yaml  # engel/keepout katmanı için
+    route_graph: routes/outdoor_main.geojson   # P8: yaya yolu grafiği
+  - id: t2_ground
+    type: indoor
+    localization: amcl
+    map: maps/t2_ground.yaml
+
+portals:                         # bölge geçiş noktaları (P8: bölge yöneticisi)
+  - {id: t2_door, from: outdoor_main, to: t2_ground, pose_outdoor: TBD, pose_indoor: TBD}
+
+stations:
+  - id: gate_findikli
+    name: "Fındıklı girişi (üst kapı)"
+    type: base
+    zone: outdoor_main
+    pose: TBD
+    notes: "Kurye teslim noktası; aracın beklediği üs"
+  - id: gate_alt
+    name: "Alt kapı"
+    type: base
+    zone: outdoor_main
+    pose: TBD
+  - id: t2_entrance
+    name: "Teknoloji Fakültesi T2 — zemin kat girişi"
+    type: dropoff
+    zone: outdoor_main
+    pose: TBD
+    notes: "Alıcı 1. katta olabilir; araç merdiven/asansör kullanmaz → teslim zemin kat girişinde (A-01)"
+
+speed:
+  default_max_mps: 1.2
+  zones:
+    - {id: crowded_paths, max_mps: 0.6, mask: masks/speed.yaml}
+    - {id: indoor, max_mps: 0.5}
+
+keepout:
+  mask: masks/keepout.yaml       # araç yolları, merdivenler, çimler, otopark
+
+operation:
+  hours: TBD
+  pickup_timeout_s: 600
+  loading_timeout_s: 300
+  blocked_timeout_s: 45
+  goal_tolerance: {xy_m: 0.4, yaw_rad: 0.5}

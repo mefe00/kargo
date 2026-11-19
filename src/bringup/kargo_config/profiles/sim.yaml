@@ -1,0 +1,58 @@
+# =============================================================================
+# Araç profili: sim — Gazebo Harmonic dijital ikizi
+# dev_proto_v0'ı genişletir (extends → derin birleştirme, buradaki anahtarlar ezer).
+# Mekanik değerler NOMİNAL tasarım değerleridir; gerçek ölçümler gelince
+# dev_proto_v0 ile birlikte güncellenir (ikiz gerçeğe benzemeli).
+# =============================================================================
+extends: dev_proto_v0
+
+profile:
+  id: sim
+  description: "Gazebo Harmonic simülasyonu — gerçek araçla aynı controller'lar ve sözleşmeler"
+  status: active
+
+compute:
+  module: x86_dev_laptop
+  jetpack: none
+  power_mode: none
+  accelerators: []
+  cuda: false
+
+mechanics:
+  wheel_radius_m: 0.0825
+  track_width_m: 0.50
+  wheelbase_m: 0.40
+  mass_kg: 25.0
+
+drive:
+  hardware_plugin: gz_ros2_control/GazeboSimSystem
+  boards: []                   # sim'de kart yok (liste → tamamen ezilir)
+  firmware: null               # null → miras alınan anahtarı siler
+
+sensors:
+  lidar:
+    driver: gazebo_gpu_lidar
+    revision: sim
+    mount: {xyz: [0.20, 0.0, 0.30], rpy: [0.0, 0.0, 0.0]}
+  depth_camera:
+    driver: gazebo_rgbd_camera
+    serial: none
+    mount: {xyz: [0.32, 0.0, 0.40], rpy: [0.0, 0.26, 0.0]}
+  imu:
+    source: gazebo_imu
+
+perception:
+  detector:
+    enabled: true
+    backend: mock
+    model: none
+
+compartment:
+  lock: {backend: kargo_drivers/MockLock}
+  lid_sensor: {backend: kargo_drivers/MockLidSensor}
+
+hmi:
+  keypad: {backend: keypad_injector}   # test/sim: topic'e sahte tuş basımı
+
+safety:
+  estop: {hardware: none, sense: none}

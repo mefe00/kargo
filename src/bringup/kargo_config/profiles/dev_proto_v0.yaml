@@ -1,0 +1,181 @@
+# =============================================================================
+# Araç profili: dev_proto_v0 — geliştirme prototipi (Kasım 2026 envanteri)
+# -----------------------------------------------------------------------------
+# "Bu araçta ne var ve nasıl bağlı?" sorusunun TEK cevabı.
+# Kodda cihaz yolu / pin / ölçü / limit yazılmaz; hepsi buradan okunur.
+# TBD = henüz bilinmiyor → docs/02_donanim.md §4 Açık Sorular. Doldurmadan sahaya çıkılmaz.
+# Şema: profiles/README.md  ·  Doğrulama: kargo_config profil yükleyicisi (T-005)
+# =============================================================================
+profile:
+  id: dev_proto_v0
+  description: "Jetson Orin Nano + RPLIDAR A1M8 + RealSense D435i + 2x hoverboard kartı (UART) + keypad + 12V kilit"
+  status: active              # active | draft | deprecated
+
+compute:
+  module: jetson_orin_nano_8gb       # Q-01 ✔ 8GB
+  devkit: orin_nano_super            # Q-01 ✔ Super devkit (modlar: 15W | 25W | MAXN_SUPER)
+  jetpack: "7.2.1"
+  power_mode: MAXN_SUPER             # hedef; nvpmodel -q ile doğrula (JetPack 7.2'de GUI'de görünmeme sorunu bildirildi — T-002)
+  accelerators: [gpu, vic, nvdec]    # Orin Nano: DLA, PVA, NVENC YOK
+  cuda: true
+
+mechanics:
+  drive_type: skid_steer_4wd
+  wheel_radius_m: TBD          # Q-07 — 6.5" hoverboard tekeri için ~0.0825 civarı, ÖLÇ
+  track_width_m: TBD           # sol-sağ teker temas merkezleri arası
+  wheelbase_m: TBD             # ön-arka aks arası
+  mass_kg: TBD
+  max_payload_kg: 10
+  footprint_m:                 # base_link merkezli poligon, saat yönü tersine — TBD ölç
+    - [0.35, 0.28]
+    - [-0.35, 0.28]
+    - [-0.35, -0.28]
+    - [0.35, -0.28]
+
+limits:                        # donanım/MVP üst sınırları; saha ve güvenlik daha da düşürebilir
+  max_linear_mps: 0.6
+  max_angular_rps: 1.0
+  max_linear_accel_mps2: 0.5
+  max_linear_decel_mps2: 1.0   # fren daha dik
+  max_angular_accel_rps2: 1.5
+  teleop_max_linear_mps: 0.4
+
+drive:
+  hardware_plugin: kargo_hardware/HoverboardUartSystem
+  controller: diff_drive_controller
+  control_rate_hz: 50
+  wheel_joints:
+    front_left: wheel_front_left_joint
+    front_right: wheel_front_right_joint
+    rear_left: wheel_rear_left_joint
+    rear_right: wheel_rear_right_joint
+  boards:                      # Kart başına firmware kanalı (L/R = cmdL/cmdR, speedL/R_meas) → teker
+    - name: front
+      port: /dev/kargo/motor_front
+      baud: 115200
+      channel_map: {L: front_left, R: front_right}        # varsayım — T-010'da doğrula
+      invert: {L: false, R: true}                         # çıkarım: v7 README'de ön kart ileri = steer → kanallar zıt işaret
+    - name: rear
+      port: /dev/kargo/motor_rear
+      baud: 115200
+      channel_map: {L: rear_left, R: rear_right}          # varsayım — T-010'da doğrula
+      invert: {L: false, R: false}                        # çıkarım: arka kart ileri = speed → kanallar aynı işaret
+  firmware:                    # Q-03 ✔ Kullanıcı fork'u "IKA Tank v7" (EFeru FOC tabanlı)
+    variant: ika_tank_v7       # kaynak: firmware/hoverboard_foc/firmware_tank_v7 · ayrıntı: docs/hardware/hoverboard_protokol.md
+    flashed: false             # README_TR: v7 henüz yüklenmedi (kartlarda v6 veya öncesi) → T-010a sonrası true
+    protocol: rover_v7         # TX 10 B (0xABD2) · RX 24 B (0xABD3) · 16-bit XOR checksum
+    serial_port_on_board: usart2   # sol (uzun) sensör kablosu
+    control_type: foc
+    control_mode: spd          # her komutta ctrlMod alt 2 bit: 1=VLT 2=SPD 3=TRQ — otonomi SPD (T-010'da VLT ile karşılaştır)
+    mixing: firmware_mixer     # TANK_STEERING kapalı: L = speed + steer, R = speed − steer → codec ters karıştırır
+    command_range: [-2000, 2000]
+    command_units_per_rad_s: 9.549   # SPD'de 1 birim ≈ 1 rpm varsayımı (60/2π) — T-010'da ölç, düzelt
+    feedback_layout: v7_24     # v7_24 | v7_odom_28 (v8'de ENABLE_ODOMETRY açılırsa)
+    feedback_sign_vs_cmd: {L: 1, R: -1}   # pwmr = −cmdR nedeniyle çıkarım — T-010'da doğrula
+    feedback_units: {speed: rpm, current: A_x100, voltage: V_x100, temperature: C_x10}
+    serial_timeout_ms: 800     # SERIAL_TIMEOUT=160 → sonra OPEN_MODE (serbest dönüş). v8 önerisi: ≈200
+    inactivity_poweroff_min: 8 # DİKKAT: kart komutsuz 8 dk sonra kendini kapatır (F-19) — v8 önerisi
+    overtemp_poweroff_c: 65    # kart her hızda kapanır → health_monitor 55 °C'de uyarır (F-09)
+  odometry:
+    wheel_separation_multiplier: 1.0   # skid-steer kayma kalibrasyonu (T-012)
+    wheel_radius_multiplier: 1.0
+
+sensors:
+  lidar:
+    enabled: true
+    model: rplidar_a1m8
+    revision: TBD              # Q-02: R4 ve öncesi 6 m, R5+ 12 m
+    driver: TBD                # rplidar_ros | sllidar_ros2 (T-016)
+    port: /dev/kargo/lidar
+    baud: 115200
+    frame_id: lidar_link
+    mount: {xyz: [TBD, 0.0, TBD], rpy: [0.0, 0.0, 0.0]}
+    range_m: {min: 0.15, max: 12.0}    # revizyona göre düzelt
+    scan_hz: 7
+    environment: indoor_or_shaded      # doğrudan güneşe bakmamalı
+
+  depth_camera:
+    enabled: true
+    model: realsense_d435i
+    driver: realsense2_camera
+    serial: TBD
+    frame_prefix: camera
+    publish_tf: false          # TF tek kaynak: URDF
+    mount: {xyz: [TBD, 0.0, TBD], rpy: [0.0, 0.26, 0.0]}   # ~15° aşağı: negatif engel görünürlüğü (öneri)
+    depth: {width: 848, height: 480, fps: 15}
+    color: {enabled: true, width: 640, height: 480, fps: 15}
+    pointcloud: false          # costmap için kargo_perception decimated bulut üretir (T-061)
+    imu: {enabled: true, unite: linear_interpolation}
+
+  imu:
+    source: depth_camera       # depth_camera | ecu | none
+    frame_id: imu_link
+
+  gnss: {enabled: false}
+  range_sensors: []
+
+perception:
+  detector:
+    enabled: false             # P6'da açılır
+    backend: tensorrt_gpu      # tensorrt_gpu | tensorrt_dla | onnx_cpu | mock
+    model: TBD                 # lisans kontrolü zorunlu (bkz. src/perception/CLAUDE.md)
+    rate_hz: 10
+
+compartment:
+  lock:
+    backend: kargo_drivers/JetsonGpioLock
+    gpio_chip: TBD             # libgpiod chip adı
+    line: TBD                  # 40-pin header → gpiod line eşlemesi (T-017)
+    active_high: true
+    pulse_ms: 500
+    max_on_ms: 2000            # solenoid termal koruma (F-11)
+  lid_sensor:
+    backend: kargo_drivers/AssumedClosed   # Q-05 ertelendi: kapak mekanizması sona kaldı
+    confirm_key: "D"           # sensör gelene kadar: kurye/alıcı kapağı kapattığını keypad'de D ile onaylar
+
+access:
+  providers: [keypad_pin_provider]
+  pin_length: 6
+  max_failed_attempts: 3
+  lockout_s: 60
+
+hmi:
+  keypad:
+    backend: gpio_matrix_keypad
+    gpio_chip: TBD
+    row_lines: [TBD, TBD, TBD, TBD]
+    col_lines: [TBD, TBD, TBD, TBD]
+    layout:
+      - ["1", "2", "3", "A"]
+      - ["4", "5", "6", "B"]
+      - ["7", "8", "9", "C"]
+      - ["*", "0", "#", "D"]
+    scan_hz: 100
+    debounce_ms: 30
+  display: {backend: none}
+  buzzer: {backend: none}      # öneri E-4
+
+safety:
+  estop:
+    hardware: planned_mushroom_power_cut   # Q-04 ✔ eklenecek — zemine inmeden ÖNCE (E-1)
+    sense: jetson_gpio         # ÖNERİ: buton üzerindeki 2. kontak → Jetson GPIO (yazılım ESTOP'u anında bilsin)
+    sense_gpio_chip: TBD
+    sense_line: TBD
+    sense_active_low: true     # NC kontak: kablo koparsa da ESTOP okunur
+  cmd_timeout_s: 0.25
+  heartbeat_hz: 50
+  watchdogs:                   # topic → maksimum sessizlik (s) → tepki
+    /sensors/lidar/scan: {timeout_s: 0.5, reaction: stop}
+    /sensors/depth/image: {timeout_s: 0.5, reaction: degraded}
+    /platform/odom/wheel: {timeout_s: 0.3, reaction: fault}
+    /sensors/imu/data: {timeout_s: 0.3, reaction: degraded}
+  degraded_max_linear_mps: 0.3
+  tilt_estop_deg: 25
+
+mcu_link: {enabled: false}     # P8: ECU-lite / ECU
+
+connectivity:
+  wifi: true
+  lte: false
+  remote_monitoring: foxglove_bridge
+  fleet_link: cli              # cli | backend (P8)

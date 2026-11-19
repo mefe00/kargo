@@ -1,0 +1,359 @@
+# =============================================================================
+# KARGO — Topic / Servis / Aksiyon Sözleşmesi
+# -----------------------------------------------------------------------------
+# Mimarinin çekirdeği. Düğümler cihazlara değil bu sözleşmeye bağlanır.
+# Değişiklik = ADR (bkz. docs/adr/0002). Açıklama: docs/04_arayuz_sozlesmeleri.md
+#
+# Alanlar:
+#   name        : tam topic adı
+#   type        : ROS arayüz tipi
+#   qos         : contracts/qos_profiles.yaml içindeki preset adı
+#   rate_hz     : {nominal, min}  — health_monitor ve contract_test bunu kullanır
+#   frame       : header.frame_id (varsa)
+#   producer    : üreten düğüm/eklenti (profilin hangi anahtarı seçer)
+#   consumers   : bilinen tüketiciler
+#   stability   : stable | experimental | planned (henüz üretilmiyor)
+#   phase       : ilk üretildiği faz
+# =============================================================================
+schema_version: 1
+
+conventions:
+  units: "SI (REP-103)"
+  frames: "REP-105: map -> odom -> base_link"
+  velocity_command_type: geometry_msgs/msg/TwistStamped
+  timestamps: "Ölçüm anı; sim'de use_sim_time"
+
+topics:
+  # ---------------------------------------------------------------- sensörler
+  - name: /sensors/lidar/scan
+    type: sensor_msgs/msg/LaserScan
+    qos: sensor_scan
+    rate_hz: {nominal: 7, min: 4}
+    frame: lidar_link
+    producer: "Lidar sürücüsü (profil: sensors.lidar.driver)"
+    consumers: [nav2_costmaps, amcl, slam_toolbox, collision_monitor, health_monitor]
+    stability: stable
+    phase: P1
+
+  - name: /sensors/depth/image
+    type: sensor_msgs/msg/Image
+    qos: sensor_image
+    rate_hz: {nominal: 15, min: 8}
+    frame: camera_depth_optical_frame
+    producer: "realsense2_camera (remap) — encoding 16UC1, mm"
+    consumers: [kargo_perception, health_monitor]
+    stability: stable
+    phase: P1
+
+  - name: /sensors/depth/camera_info
+    type: sensor_msgs/msg/CameraInfo
+    qos: sensor_image
+    rate_hz: {nominal: 15, min: 8}
+    frame: camera_depth_optical_frame
+    producer: realsense2_camera (remap)
+    consumers: [kargo_perception]
+    stability: stable
+    phase: P1
+
+  - name: /sensors/depth/points
+    type: sensor_msgs/msg/PointCloud2
+    qos: sensor_image
+    rate_hz: {nominal: 15, min: 8}
+    frame: camera_depth_optical_frame
+    producer: "realsense2_camera veya kargo_perception (decimated)"
+    consumers: [nav2_costmaps, collision_monitor]
+    stability: experimental
+    phase: P4
+    notes: "Costmap için ham değil, seyreltilmiş (decimated) bulut tercih edilir (T-061)."
+
+  - name: /sensors/color/image
+    type: sensor_msgs/msg/Image
+    qos: sensor_image
+    rate_hz: {nominal: 15, min: 5}
+    frame: camera_color_optical_frame
+    producer: realsense2_camera (remap)
+    consumers: [kargo_perception]
+    stability: stable
+    phase: P1
+
+  - name: /sensors/color/camera_info
+    type: sensor_msgs/msg/CameraInfo
+    qos: sensor_image
+    rate_hz: {nominal: 15, min: 5}
+    frame: camera_color_optical_frame
+    producer: realsense2_camera (remap)
+    consumers: [kargo_perception]
+    stability: stable
+    phase: P1
+
+  - name: /sensors/imu/data
+    type: sensor_msgs/msg/Imu
+    qos: sensor_imu
+    rate_hz: {nominal: 200, min: 100}
+    frame: imu_link
+    producer: "Profil: sensors.imu.source (bugün D435i dahili IMU, ileride ECU IMU)"
+    consumers: [ekf_local, health_monitor]
+    stability: stable
+    phase: P1
+
+  - name: /sensors/gnss/fix
+    type: sensor_msgs/msg/NavSatFix
+    qos: sensor_imu
+    rate_hz: {nominal: 10, min: 5}
+    frame: gnss_link
+    producer: "RTK GNSS sürücüsü"
+    consumers: [navsat_transform, health_monitor]
+    stability: planned
+    phase: P8
+
+  - name: /sensors/range/front_left    # ve front_right, rear_left, rear_right
+    type: sensor_msgs/msg/Range
+    qos: sensor_imu
+    rate_hz: {nominal: 20, min: 10}
+    frame: range_front_left_link
+    producer: "kargo_link_bridge (ECU ToF sensörleri)"
+    consumers: [collision_monitor, health_monitor]
+    stability: planned
+    phase: P8
+
+  # ---------------------------------------------------------------- platform
+  - name: /platform/cmd_vel
+    type: geometry_msgs/msg/TwistStamped
+    qos: command
+    rate_hz: {nominal: 50, min: 20}
+    frame: base_link
+    producer: "kargo_safety/motion_arbiter — TEK YAYINCI (ADR-0004)"
+    consumers: [diff_drive_controller]
+    stability: stable
+    phase: P1
+    notes: "diff_drive_controller'ın ~/cmd_vel girdisine remap edilir."
+
+  - name: /platform/odom/wheel
+    type: nav_msgs/msg/Odometry
+    qos: default_qos
+    rate_hz: {nominal: 50, min: 20}
+    frame: odom
+    producer: "diff_drive_controller (~/odom remap) — enable_odom_tf: false"
+    consumers: [ekf_local, health_monitor]
+    stability: stable
+    phase: P1
+    notes: "Üretici üçüncü parti; gerçek QoS contract_test ile doğrulanır."
+
+  - name: /platform/motor_states
+    type: kargo_interfaces/msg/MotorStateArray
+    qos: default_qos
+    rate_hz: {nominal: 10, min: 5}
+    producer: "kargo_hardware eklentisi (yan kanal yayıncısı)"
+    consumers: [health_monitor, foxglove]
+    stability: experimental
+    phase: P1
+
+  - name: /platform/battery
+    type: sensor_msgs/msg/BatteryState
+    qos: state_latched
+    rate_hz: {nominal: 1, min: 0.2}
+    producer: "Bugün: hoverboard geri bildirimindeki batarya gerilimi; ileride BMS/ECU"
+    consumers: [health_monitor, kargo_mission]
+    stability: experimental
+    phase: P1
+
+  # -------------------------------------------------------------- kestirim
+  - name: /estimation/odom/local
+    type: nav_msgs/msg/Odometry
+    qos: default_qos
+    rate_hz: {nominal: 50, min: 20}
+    frame: odom
+    producer: "robot_localization ekf_local (TF: odom->base_footprint)"
+    consumers: [nav2, kargo_safety]
+    stability: stable
+    phase: P3
+
+  - name: /estimation/localization_health
+    type: diagnostic_msgs/msg/DiagnosticStatus
+    qos: state_latched
+    rate_hz: {nominal: 2, min: 1}
+    producer: "kargo_localization/localization_monitor"
+    consumers: [health_monitor, kargo_mission]
+    stability: experimental
+    phase: P3
+
+  # -------------------------------------------------------------- algılama
+  - name: /perception/detections
+    type: vision_msgs/msg/Detection3DArray
+    qos: sensor_scan
+    rate_hz: {nominal: 10, min: 3}
+    frame: base_link
+    producer: "kargo_perception/detector (backend: profil perception.detector.backend)"
+    consumers: [kargo_perception/semantic_speed, foxglove]
+    stability: experimental
+    phase: P6
+
+  # -------------------------------------------------------- komut kaynakları
+  - name: /cmd_vel/nav
+    type: geometry_msgs/msg/TwistStamped
+    qos: command
+    rate_hz: {nominal: 20, min: 10}
+    frame: base_link
+    producer: "Nav2 collision_monitor çıkışı"
+    consumers: [motion_arbiter]
+    stability: stable
+    phase: P4
+
+  - name: /cmd_vel/teleop
+    type: geometry_msgs/msg/TwistStamped
+    qos: command
+    rate_hz: {nominal: 20, min: 10}
+    frame: base_link
+    producer: "teleop_twist_joy / teleop_twist_keyboard / foxglove (deadman zorunlu)"
+    consumers: [motion_arbiter]
+    stability: stable
+    phase: P1
+
+  - name: /cmd_vel/mission
+    type: geometry_msgs/msg/TwistStamped
+    qos: command
+    rate_hz: {nominal: 20, min: 10}
+    frame: base_link
+    producer: "kargo_mission (hassas yanaşma vb.)"
+    consumers: [motion_arbiter]
+    stability: planned
+    phase: P5
+
+  # ---------------------------------------------------------------- güvenlik
+  - name: /safety/state
+    type: kargo_interfaces/msg/SafetyState
+    qos: state_latched
+    rate_hz: {nominal: 10, min: 5}
+    producer: kargo_safety/health_monitor
+    consumers: [motion_arbiter, system_state, kargo_mission, foxglove]
+    stability: stable
+    phase: P1
+
+  - name: /safety/events
+    type: kargo_interfaces/msg/SafetyEvent
+    qos: events
+    producer: "kargo_safety (her düğüm olay bildirebilir)"
+    consumers: [blackbox_recorder, foxglove, kargo_mission]
+    stability: stable
+    phase: P1
+
+  - name: /safety/speed_limit
+    type: kargo_interfaces/msg/SpeedLimitRequest
+    qos: events
+    producer: "kargo_perception/semantic_speed, kargo_navigation (bölge), kargo_mission"
+    consumers: [motion_arbiter]
+    stability: experimental
+    phase: P4
+
+  - name: /safety/estop_hw
+    type: std_msgs/msg/Bool
+    qos: state_latched
+    rate_hz: {nominal: 10, min: 5}
+    producer: "E-stop algılama girişi (profil: safety.estop.sense — bugün Jetson GPIO, ileride ECU)"
+    consumers: [health_monitor, system_state]
+    stability: stable
+    phase: P1
+    notes: "true = E-stop basılı. NC kontak: kablo koparsa da true okunur. Değişimde hemen + periyodik yayın."
+
+  - name: /safety/heartbeat
+    type: std_msgs/msg/UInt32
+    qos: command
+    rate_hz: {nominal: 50, min: 20}
+    producer: motion_arbiter
+    consumers: ["kargo_link_bridge -> ECU MCU watchdog (P8)"]
+    stability: experimental
+    phase: P1
+
+  # ------------------------------------------------------------------ sistem
+  - name: /system/state
+    type: kargo_interfaces/msg/SystemState
+    qos: state_latched
+    rate_hz: {nominal: 2, min: 1}
+    producer: kargo_safety/system_state
+    consumers: [motion_arbiter, kargo_mission, kargo_bringup, foxglove]
+    stability: stable
+    phase: P1
+
+  - name: /diagnostics
+    type: diagnostic_msgs/msg/DiagnosticArray
+    qos: default_qos
+    producer: "Tüm sürücüler (diagnostic_updater)"
+    consumers: [diagnostic_aggregator, health_monitor]
+    stability: stable
+    phase: P1
+
+  # ------------------------------------------------------- hazne ve erişim
+  - name: /compartment/state
+    type: kargo_interfaces/msg/CompartmentState
+    qos: state_latched
+    rate_hz: {nominal: 5, min: 1}
+    producer: kargo_compartment/compartment_manager
+    consumers: [kargo_mission, kargo_safety, foxglove]
+    stability: stable
+    phase: P5
+
+  - name: /access/credential
+    type: kargo_interfaces/msg/Credential
+    qos: events
+    producer: "Kimlik sağlayıcıları: keypad_pin_provider (MVP), qr_reader (P8), remote (P8)"
+    consumers: [kargo_compartment/compartment_manager]
+    stability: stable
+    phase: P5
+
+  - name: /hmi/keypad/key
+    type: kargo_interfaces/msg/KeyEvent
+    qos: events
+    producer: "Keypad sürücüsü (profil: hmi.keypad.backend)"
+    consumers: [keypad_pin_provider]
+    stability: stable
+    phase: P1
+
+  # ------------------------------------------------------------------- görev
+  - name: /mission/status
+    type: kargo_interfaces/msg/DeliveryStatus
+    qos: state_latched
+    rate_hz: {nominal: 2, min: 0.5}
+    producer: kargo_mission/mission_manager
+    consumers: [foxglove, "kargo_connectivity (P8)"]
+    stability: stable
+    phase: P5
+
+services:
+  - name: /system/set_mode
+    type: kargo_interfaces/srv/SetSystemMode
+    server: kargo_safety/system_state
+    clients: [operatör (foxglove/CLI), kargo_mission]
+    phase: P1
+
+  - name: /compartment/request_open
+    type: kargo_interfaces/srv/RequestCompartmentOpen
+    server: kargo_compartment/compartment_manager
+    clients: [kargo_mission]
+    phase: P5
+    notes: "Sunucu güvenlik kilitlerini kendisi kontrol eder (araç duruyor mu, FSM durumu uygun mu)."
+
+  - name: /compartment/set_expected_credential
+    type: kargo_interfaces/srv/SetExpectedCredential
+    server: kargo_compartment/compartment_manager
+    clients: [kargo_mission]
+    phase: P5
+
+actions:
+  - name: /navigation/go_to_station
+    type: kargo_interfaces/action/GoToStation
+    server: kargo_navigation/station_navigator
+    clients: [kargo_mission]
+    phase: P4
+
+  - name: /mission/execute_delivery
+    type: kargo_interfaces/action/ExecuteDelivery
+    server: kargo_mission/mission_manager
+    clients: [operatör (CLI/foxglove), "kargo_connectivity (P8)"]
+    phase: P5
+
+  - name: /navigate_to_pose
+    type: nav2_msgs/action/NavigateToPose
+    server: nav2 bt_navigator
+    clients: [kargo_navigation/station_navigator]
+    phase: P4
+    notes: "Nav2 standart adı korunur."

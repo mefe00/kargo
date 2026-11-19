@@ -1,0 +1,141 @@
+# =============================================================================
+# KARGO — Eklenti Noktaları
+# "Modül sök-tak"ın gerçekleştiği yerler. Yeni eklenti: /new-driver <ad>
+# kind:
+#   node_level  → sözleşme topic'ini üreten herhangi bir düğüm (dil bağımsız)
+#   class_level → aynı süreçte pluginlib/ros2_control sınıfı (C++)
+# selected_by: profil (veya saha) dosyasındaki anahtar
+# =============================================================================
+schema_version: 1
+
+extension_points:
+
+  - id: drive_hardware
+    kind: class_level
+    base: hardware_interface::SystemInterface
+    package: kargo_hardware
+    selected_by: profile.drive.hardware_plugin
+    contract: "command: velocity (rad/s) per wheel joint; state: velocity (+position) per wheel joint"
+    implementations:
+      - {name: kargo_hardware/HoverboardUartSystem, status: planned, phase: P1, task: T-011}
+      - {name: kargo_hardware/CanFdMotorSystem, status: future, phase: P8, task: T-082, notes: "Kullanıcının STM32G431 + CAN-FD BLDC sürücüsü"}
+      - {name: gz_ros2_control/GazeboSimSystem, status: third_party, phase: P2}
+      - {name: mock_components/GenericSystem, status: third_party, phase: P0, notes: "CI ve birim testleri"}
+
+  - id: lidar_source
+    kind: node_level
+    produces: /sensors/lidar/scan
+    selected_by: profile.sensors.lidar.driver
+    implementations:
+      - {name: "RPLIDAR A1M8 ROS 2 sürücüsü (rplidar_ros veya sllidar_ros2 — T-016'da seçilir)", status: planned, phase: P1}
+      - {name: "Gazebo gpu_lidar + ros_gz_bridge", status: planned, phase: P2}
+      - {name: "Derinlikten sanal tarama (depthimage_to_laserscan)", status: option, notes: "Nihai araç yalnızca kamera seçerse"}
+      - {name: "Dış mekân lidarı (model açık, Q-11)", status: future, phase: P8}
+
+  - id: depth_source
+    kind: node_level
+    produces: [/sensors/depth/image, /sensors/depth/camera_info, /sensors/color/image, /sensors/color/camera_info]
+    selected_by: profile.sensors.depth_camera.driver
+    implementations:
+      - {name: realsense2_camera, status: planned, phase: P1}
+      - {name: "Gazebo rgbd_camera + ros_gz_bridge", status: planned, phase: P2}
+
+  - id: imu_source
+    kind: node_level
+    produces: /sensors/imu/data
+    selected_by: profile.sensors.imu.source
+    implementations:
+      - {name: "D435i dahili IMU (realsense2_camera, unite_imu_method)", status: planned, phase: P1}
+      - {name: "ECU IMU (kargo_link_bridge)", status: future, phase: P8}
+      - {name: "Gazebo imu sensörü", status: planned, phase: P2}
+
+  - id: keypad_input
+    kind: node_level
+    produces: /hmi/keypad/key
+    selected_by: profile.hmi.keypad.backend
+    implementations:
+      - {name: "kargo_drivers/gpio_matrix_keypad (libgpiod, Jetson 40-pin)", status: planned, phase: P1, task: T-017}
+      - {name: "kargo_link_bridge (ECU-lite/ECU okur)", status: future, phase: P8, task: T-081}
+      - {name: "sim/test: keypad_injector (topic'e sahte tuş basar)", status: planned, phase: P5}
+
+  - id: estop_sense
+    kind: node_level
+    produces: /safety/estop_hw
+    selected_by: profile.safety.estop.sense
+    implementations:
+      - {name: "kargo_drivers/gpio_input (libgpiod, NC kontak, debounce)", status: planned, phase: P1, task: T-017}
+      - {name: "kargo_link_bridge (ECU okur)", status: future, phase: P8}
+      - {name: "sim/test: sabit false yayıncısı", status: planned, phase: P2}
+
+  - id: credential_provider
+    kind: node_level
+    produces: /access/credential
+    selected_by: profile.access.providers   # liste: birden fazla sağlayıcı aynı anda çalışabilir
+    implementations:
+      - {name: "kargo_compartment/keypad_pin_provider (tuşları '#' ile PIN'e birleştirir)", status: planned, phase: P5, task: T-050}
+      - {name: "kargo_perception/qr_reader (kamera telefondaki QR'ı okur)", status: future, phase: P8}
+      - {name: "kargo_connectivity/remote_token (ekrandaki QR → telefon → backend → araç)", status: future, phase: P8}
+
+  # Not: Temel sınıflar ve implementasyonlar L2'deki kargo_drivers'ta; kargo_compartment (L6)
+  # bunları pluginlib ile yükler. Bağımlılık yönü: compartment → drivers (tersi değil).
+  - id: lock_backend
+    kind: class_level
+    base: kargo_drivers::LockBackend
+    package: kargo_drivers
+    loaded_by: kargo_compartment/compartment_manager
+    selected_by: profile.compartment.lock.backend
+    contract: "set_locked(bool), state(), max_on_time enforcement (sürücü içinde zorlanır)"
+    implementations:
+      - {name: kargo_drivers/JetsonGpioLock, status: planned, phase: P1, task: T-017}
+      - {name: kargo_drivers/EcuLinkLock, status: future, phase: P8}
+      - {name: kargo_drivers/MockLock, status: planned, phase: P1}
+
+  - id: lid_sensor_backend
+    kind: class_level
+    base: kargo_drivers::LidSensorBackend
+    package: kargo_drivers
+    loaded_by: kargo_compartment/compartment_manager
+    selected_by: profile.compartment.lid_sensor.backend
+    implementations:
+      - {name: kargo_drivers/JetsonGpioLidSensor, status: planned, phase: P1, notes: "Donanım eklenirse (E-2)"}
+      - {name: kargo_drivers/EcuLinkLidSensor, status: future, phase: P8}
+      - {name: kargo_drivers/MockLidSensor, status: planned, phase: P1}
+      - {name: kargo_drivers/AssumedClosed, status: planned, phase: P1, notes: "Sensör yokken (MVP); 'kapalı' bilgisi keypad confirm_key (D) onayından gelir"}
+
+  - id: detector_backend
+    kind: class_level
+    base: kargo_perception::DetectorBackend
+    package: kargo_perception
+    selected_by: profile.perception.detector.backend
+    implementations:
+      - {name: kargo_perception/TensorRtGpuDetector, status: planned, phase: P6, task: T-062}
+      - {name: kargo_perception/TensorRtDlaDetector, status: future, phase: P8, notes: "Orin NX"}
+      - {name: kargo_perception/OnnxCpuDetector, status: option, notes: "Laptop testleri için, yavaş"}
+      - {name: kargo_perception/MockDetector, status: planned, phase: P6}
+
+  - id: mcu_transport
+    kind: class_level
+    base: kargo_link::ITransport
+    package: kargo_link
+    selected_by: profile.mcu_link.transport
+    implementations:
+      - {name: UsbCdcTransport, status: future, phase: P8, task: T-081}
+      - {name: UdpTransport, status: future, phase: P8}
+      - {name: SpiTransport, status: future, phase: P8}
+
+  - id: nav2_plugins
+    kind: class_level
+    base: "nav2_core::{GlobalPlanner, Controller, Behavior}, nav2_costmap_2d::Layer, BT node"
+    package: kargo_navigation
+    selected_by: "kargo_navigation params (profil/saha üzerine yazabilir)"
+    implementations:
+      - {name: "Nav2 hazır eklentileri (Smac/NavFn, MPPI/RPP, voxel/obstacle layer, filtreler)", status: third_party}
+      - {name: "Projeye özel BT düğümleri (ör. WaitForPathClear)", status: planned, phase: P4, task: T-042}
+
+  - id: fleet_link
+    kind: node_level
+    produces: "/mission/execute_delivery istemcisi + bildirim çıkışı"
+    selected_by: profile.connectivity.fleet_link
+    implementations:
+      - {name: "CLI/foxglove (operatör elle görev verir)", status: planned, phase: P5}
+      - {name: "kargo_connectivity (backend; protokol Q-12)", status: future, phase: P8}

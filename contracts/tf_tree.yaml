@@ -1,0 +1,63 @@
+# =============================================================================
+# KARGO — TF Ağacı Sözleşmesi (REP-105)
+# Her dönüşümün TEK yayıncısı vardır. İki yayıncı = TF titremesi ve hatalı konum.
+# Ölçüler URDF'te ve profilden gelir; burada yalnızca yapı ve sahiplik.
+# =============================================================================
+schema_version: 1
+
+tree: |
+  earth (P8, opsiyonel)
+  └── map                                   ← lokalizasyon
+      └── odom                              ← ekf_local
+          └── base_footprint                ← robot_state_publisher (z=0 düzlemi, Nav2 için)
+              └── base_link                 ← robot_state_publisher
+                  ├── wheel_{front,rear}_{left,right}_link   (dönen, joint_state'ten)
+                  ├── lidar_link
+                  ├── camera_link
+                  │   ├── camera_depth_frame → camera_depth_optical_frame
+                  │   ├── camera_color_frame → camera_color_optical_frame
+                  │   └── camera_imu_frame   → camera_imu_optical_frame
+                  ├── imu_link              (EKF'nin kullandığı IMU; bugün camera_imu ile hizalı)
+                  ├── gnss_link             (P8)
+                  ├── range_{front,rear}_{left,right}_link   (P8)
+                  └── compartment_link      (hazne merkezi, görselleştirme/ağırlık)
+
+transforms:
+  - parent: map
+    child: odom
+    publisher: "AMCL veya SLAM Toolbox (lokalizasyon modu); P8: global EKF"
+    dynamic: true
+    rule: "Lokalizasyon düğümlerinden yalnızca biri tf yayınını açık tutar."
+
+  - parent: odom
+    child: base_footprint
+    publisher: "robot_localization ekf_local (base_link_frame: base_footprint)"
+    dynamic: true
+    rule: "diff_drive_controller enable_odom_tf: false — TF'yi EKF yayınlar."
+
+  - parent: base_footprint
+    child: base_link
+    publisher: robot_state_publisher
+    dynamic: false
+
+  - parent: base_link
+    child: "sensör ve gövde çerçeveleri"
+    publisher: "robot_state_publisher (URDF)"
+    dynamic: false
+    rule: "Sensör sürücülerinin kendi statik TF yayınları KAPATILIR (ör. RealSense publish_tf: false), URDF tek kaynak olur."
+
+  - parent: base_link
+    child: "wheel_*_link"
+    publisher: "robot_state_publisher (joint_state_broadcaster'dan)"
+    dynamic: true
+
+frames:
+  map: "Sahadaki sabit harita çerçevesi (bölge başına ayrı harita olabilir — P8)"
+  odom: "Sürekli, sıçramasız; uzun vadede kayar"
+  base_footprint: "base_link'in zemin izdüşümü; Nav2 robot_base_frame"
+  base_link: "Gövde merkezi; x ileri, y sol, z yukarı"
+  optical_frames: "z ileri, x sağ, y aşağı (kamera konvansiyonu)"
+
+decisions_pending:
+  - "base_footprint mı base_link mı Nav2 robot_base_frame olacak — T-006'da netleşir (varsayılan: base_footprint)."
+  - "Çoklu bölge/harita geçişinde map çerçevesi yönetimi — P8 ADR."

@@ -1,0 +1,36 @@
+# =============================================================================
+# Performans bütçeleri — /perf-check bu değerlerle karşılaştırır.
+# İlk değerler hedef/hipotezdir; T-060 ölçümleriyle gerçekçi hâle getirilir.
+# Bir bütçeyi gevşetmek = ölçüm + gerekçe (notes) + commit mesajında açıklama.
+# =============================================================================
+schema_version: 1
+platform: jetson_orin_nano_8gb
+
+latency_ms:                      # uçtan uca, p95
+  cmd_to_motor_write: 25         # /platform/cmd_vel → HoverboardUartSystem::write()
+  arbiter_cycle: 2               # tek arbiter çevrimi
+  hw_read_write_cycle: 1         # ros2_control read()+write()
+  scan_to_costmap: 150           # lidar taraması → local costmap güncellemesi
+  depth_to_costmap: 200
+  obstacle_to_stop_cmd: 250      # engel algısı → collision_monitor sıfır komutu
+  detection_inference: 60        # tek kare çıkarım (GPU, FP16)
+  detection_end_to_end: 120      # kare → /perception/detections
+
+rates_hz_min:                    # contracts/topics.yaml min değerlerine ek, sistem yükü altında
+  controller_manager: 48
+  motion_arbiter: 48
+  nav2_controller: 18
+  ekf_local: 45
+
+resources:
+  cpu_total_avg_pct: 70          # 6 çekirdek ortalaması, navigasyon + algılama
+  cpu_any_core_p95_pct: 90
+  gpu_avg_pct: 75
+  ram_used_mb: 6000              # 8GB modül
+  temp_cpu_c_max: 85
+  temp_gpu_c_max: 85
+
+storage:
+  bag_mb_per_min_max: 300        # kara kutu + seçili topic'ler (görüntü hariç/küçük)
+
+notes: []

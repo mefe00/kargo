@@ -1,0 +1,39 @@
+# =============================================================================
+# Saha: sim_campus — Gazebo'daki küçük kampüs/koridor dünyası (T-020)
+# Dünya dosyası: kargo_sim/worlds/sim_campus.sdf
+# Harita sim'de SLAM ile çıkarılıp buraya kaydedilir; istasyonlar dünyaya göre sabittir.
+# =============================================================================
+site:
+  id: sim_campus
+  name: "Simülasyon kampüsü"
+  status: draft
+  environment: mixed
+  world: sim_campus              # kargo_sim/worlds/<world>.sdf
+
+zones:
+  - id: main
+    type: indoor
+    map: maps/main.yaml
+    localization: amcl
+
+stations:
+  - {id: base, name: "Kapı (üs)", type: base, zone: main, pose: [0.0, 0.0, 0.0]}
+  - {id: dropoff_a, name: "Bina girişi A", type: dropoff, zone: main, pose: [12.0, 4.0, 1.57]}
+  - {id: dropoff_b, name: "Bina girişi B", type: dropoff, zone: main, pose: [-6.0, 9.0, 3.14]}
+
+speed:
+  default_max_mps: 0.6
+  zones: []
+
+keepout:
+  mask: null
+
+operation:
+  pickup_timeout_s: 60           # testler hızlı koşsun
+  loading_timeout_s: 60
+  blocked_timeout_s: 15
+  goal_tolerance: {xy_m: 0.25, yaw_rad: 0.35}
+
+test_actors:                     # S4 senaryoları için (T-021, T-053)
+  static_obstacles: [{id: box_1, pose: [6.0, 2.0, 0.0]}]
+  pedestrians: [{id: ped_1, path: [[3.0, -2.0], [3.0, 6.0]], speed_mps: 1.0}]

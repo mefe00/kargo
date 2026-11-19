@@ -1,0 +1,45 @@
+# =============================================================================
+# Saha: lab — MVP test alanı (iç mekân / koridor / gölgeli alan)
+# Harita T-031 ile çıkarılır; istasyon pozları harita üzerinde belirlenir (T-043).
+# =============================================================================
+site:
+  id: lab
+  name: "MVP test alanı"
+  status: draft
+  environment: indoor           # indoor | outdoor | mixed
+
+zones:
+  - id: main
+    type: indoor
+    map: maps/main.yaml          # T-031 çıktısı (map_saver: yaml + pgm)
+    localization: amcl           # amcl | slam_toolbox (T-032 kararı)
+
+stations:                        # pose: [x, y, yaw_rad] map çerçevesinde
+  - id: base
+    name: "Başlangıç / kurye noktası"
+    type: base
+    zone: main
+    pose: TBD
+  - id: dropoff_a
+    name: "Teslim noktası A"
+    type: dropoff
+    zone: main
+    pose: TBD
+  - id: dropoff_b
+    name: "Teslim noktası B"
+    type: dropoff
+    zone: main
+    pose: TBD
+
+speed:
+  default_max_mps: 0.5
+  zones: []                      # speed filter maskesi ile: masks/speed.yaml (opsiyonel)
+
+keepout:
+  mask: null                     # masks/keepout.yaml (opsiyonel)
+
+operation:
+  pickup_timeout_s: 300          # alıcı bu sürede gelmezse üsse dön
+  loading_timeout_s: 180         # kurye bu sürede yüklemezse görevi iptal et
+  blocked_timeout_s: 30          # yol bu süre tıkalıysa operatöre bildir
+  goal_tolerance: {xy_m: 0.25, yaw_rad: 0.35}

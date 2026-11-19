@@ -1,0 +1,149 @@
+# =============================================================================
+# KARGO — Paket Haritası
+# Her paketin TEK sorumluluğu, dili, katmanı ve izinli bağımlılıkları.
+# Bağımlılık kuralı: bir paket yalnızca kendi katmanındaki veya ALT katmanlardaki
+# paketlere bağımlı olabilir. kargo_safety yalnızca core'a bağımlıdır.
+# Katmanlar: core(0) < platform/drivers(2) < estimation/perception(3-4) < navigation(5)
+#            < mission(6) < bringup(7);  safety = core'a bağımlı dikey katman
+# =============================================================================
+schema_version: 1
+
+packages:
+  # ------------------------------------------------------------------ core
+  - name: kargo_interfaces
+    path: src/core/kargo_interfaces
+    layer: core
+    language: idl
+    responsibility: "Projeye özgü msg/srv/action tanımları (docs/04 §5)."
+    depends_on: []
+    phase: P0
+
+  - name: kargo_common
+    path: src/core/kargo_common
+    layer: core
+    language: cpp+python
+    responsibility: "QoS presetleri, TopicWatchdog, birim/parametre yardımcıları, ortak test araçları. Donanım/algoritma içermez."
+    depends_on: [kargo_interfaces]
+    phase: P0
+
+  # -------------------------------------------------------------- platform
+  - name: kargo_description
+    path: src/platform/kargo_description
+    layer: platform
+    language: xacro
+    responsibility: "URDF/xacro (profil parametreli), ros2_control bloğu, RViz yapılandırması."
+    depends_on: []
+    phase: P0
+
+  - name: kargo_hardware
+    path: src/platform/kargo_hardware
+    layer: platform
+    language: cpp
+    responsibility: "ros2_control SystemInterface eklentileri + saf C++ protokol codec'leri (hoverboard; ileride CAN-FD)."
+    depends_on: [kargo_common, kargo_interfaces]
+    phase: P1
+
+  - name: kargo_drivers
+    path: src/drivers/kargo_drivers
+    layer: platform
+    language: cpp
+    responsibility: "Hareket dışı cihazlar: matris keypad düğümü, LockBackend/LidSensorBackend temel sınıfları ve implementasyonları (libgpiod)."
+    depends_on: [kargo_common, kargo_interfaces]
+    phase: P1
+
+  # ------------------------------------------------------------ estimation
+  - name: kargo_localization
+    path: src/estimation/kargo_localization
+    layer: estimation
+    language: config+cpp
+    responsibility: "robot_localization EKF, SLAM Toolbox, AMCL yapılandırmaları; localization_monitor (sağlık)."
+    depends_on: [kargo_common, kargo_interfaces]
+    phase: P3
+
+  # ------------------------------------------------------------ perception
+  - name: kargo_perception
+    path: src/perception/kargo_perception
+    layer: perception
+    language: cpp(+cuda)
+    responsibility: "Derinlik işleme (decimation, negatif engel), DetectorBackend eklentileri, semantic_speed, (P8) qr_reader."
+    depends_on: [kargo_common, kargo_interfaces]
+    build_options: {KARGO_WITH_CUDA: "auto"}
+    phase: P6
+
+  # ------------------------------------------------------------ navigation
+  - name: kargo_navigation
+    path: src/navigation/kargo_navigation
+    layer: navigation
+    language: config+cpp+python
+    responsibility: "Nav2 parametreleri, BT XML'leri, özel BT düğümleri, station_navigator (GoToStation aksiyonu), saha maskeleri yükleme."
+    depends_on: [kargo_common, kargo_interfaces]
+    phase: P4
+
+  # ---------------------------------------------------------------- safety
+  - name: kargo_safety
+    path: src/safety/kargo_safety
+    layer: safety
+    language: cpp
+    responsibility: "motion_arbiter, health_monitor, system_state, (P7) blackbox_recorder tetikleyicisi."
+    depends_on: [kargo_common, kargo_interfaces]
+    phase: P1
+
+  # --------------------------------------------------------------- mission
+  - name: kargo_compartment
+    path: src/mission/kargo_compartment
+    layer: mission
+    language: cpp+python
+    responsibility: "compartment_manager (C++: kilit/kapak durum makinesi, güvenlik kilitleri, kod doğrulama), keypad_pin_provider (Python)."
+    depends_on: [kargo_common, kargo_interfaces, kargo_drivers]
+    phase: P5
+
+  - name: kargo_mission
+    path: src/mission/kargo_mission
+    layer: mission
+    language: python
+    responsibility: "Teslimat FSM'i, ExecuteDelivery aksiyon sunucusu, görev kalıcılığı, operatör CLI."
+    depends_on: [kargo_interfaces]
+    phase: P5
+
+  # ---------------------------------------------------------- connectivity
+  - name: kargo_connectivity
+    path: src/connectivity/kargo_connectivity
+    layer: mission
+    language: tbd
+    responsibility: "(P8) Backend/filo bağlantısı, bildirimler, uzak görev oluşturma."
+    depends_on: [kargo_interfaces]
+    phase: P8
+
+  - name: kargo_link
+    path: src/platform/kargo_link
+    layer: platform
+    language: cpp
+    responsibility: "(P8) Jetson↔MCU protokolü: şemadan üretilen codec, ITransport implementasyonları, kargo_link_bridge düğümü."
+    depends_on: [kargo_common, kargo_interfaces]
+    phase: P8
+
+  # --------------------------------------------------------------- bringup
+  - name: kargo_config
+    path: src/bringup/kargo_config
+    layer: bringup
+    language: data+python
+    responsibility: "Profiller, sahalar, temel parametreler, bütçeler, hesaplama haritası; profil yükleyici ve şema doğrulayıcı (Python modülü)."
+    depends_on: []
+    phase: P0
+
+  - name: kargo_bringup
+    path: src/bringup/kargo_bringup
+    layer: bringup
+    language: python(launch)
+    responsibility: "robot.launch.py (profil × saha × mod), alt sistem launch'ları, lifecycle yöneticileri, container gruplaması, contract_test."
+    depends_on: [kargo_config, "tüm paketler (yalnızca launch seviyesinde)"]
+    phase: P0
+
+  # ------------------------------------------------------------------- sim
+  - name: kargo_sim
+    path: src/sim/kargo_sim
+    layer: bringup
+    language: sdf+python
+    responsibility: "Gazebo Harmonic dünyaları/modelleri, ros_gz_bridge yapılandırması, sim senaryo testleri."
+    depends_on: [kargo_description, kargo_config]
+    phase: P2

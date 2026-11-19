@@ -1,0 +1,41 @@
+# =============================================================================
+# Hesaplama haritası (makinece okunur) — insan sürümü: docs/03_hesaplama_haritasi.md
+# Bringup/perception, profil compute.accelerators listesine göre backend seçer:
+#   tercih listesinde soldan sağa ilk MEVCUT olan kullanılır.
+# =============================================================================
+schema_version: 1
+
+platforms:
+  jetson_orin_nano_8gb: {accelerators: [gpu, vic, nvdec], cpu_cores: 6}
+  jetson_orin_nano_4gb: {accelerators: [gpu, vic, nvdec], cpu_cores: 6}
+  jetson_orin_nx_8gb:   {accelerators: [gpu, vic, nvdec, nvenc, dla0, pva], cpu_cores: 6}
+  jetson_orin_nx_16gb:  {accelerators: [gpu, vic, nvdec, nvenc, dla0, dla1, pva], cpu_cores: 8}
+  x86_dev_laptop:       {accelerators: [], cpu_cores: 16}
+
+workloads:
+  motor_current_loop:     {engine: [mcu], note: "Hoverboard firmware / BLDC sürücü; Linux'ta asla"}
+  safety_watchdog_hw:     {engine: [mcu, firmware_timeout]}
+  ros2_control_loop:      {engine: [cpu], cpu_affinity_hint: 1}
+  stereo_depth:           {engine: [camera_asic]}
+  depth_decimation:       {engine: [cpu]}
+  depth_align_pointcloud: {engine: [gpu, cpu]}
+  image_resize_colorconv: {engine: [vic, gpu, cpu]}
+  object_detection:       {engine: [dla0, gpu, cpu], precision: {dla0: int8, gpu: fp16, cpu: fp32}}
+  visual_odometry:        {engine: [gpu], optional: true}
+  occupancy_3d_nvblox:    {engine: [gpu], optional: true}
+  slam_toolbox:           {engine: [cpu], cpu_affinity_hint: 3}
+  amcl:                   {engine: [cpu], cpu_affinity_hint: 3}
+  ekf:                    {engine: [cpu], cpu_affinity_hint: 3}
+  nav2_planner_controller: {engine: [cpu], cpu_affinity_hint: [4, 5]}
+  qr_decode:              {engine: [cpu], active_states: [IDLE, LOADING, UNLOADING]}
+  video_stream_remote:    {engine: [nvenc, cpu], note: "Nano'da NVENC yok → düşük çözünürlük veya kapalı"}
+  bag_recording:          {engine: [cpu], compression: none_on_vehicle}
+
+mode_activation:                 # durum → hangi iş yükleri aktif (lifecycle ile)
+  IDLE:            [qr_decode]
+  LOADING:         [qr_decode]
+  EN_ROUTE:        [object_detection, depth_align_pointcloud]
+  AWAITING_PICKUP: [qr_decode]
+  UNLOADING:       [qr_decode]
+  RETURNING:       [object_detection, depth_align_pointcloud]
+  mapping:         [depth_align_pointcloud]

@@ -1,0 +1,94 @@
+# =============================================================================
+# Araç profili: ecu_v1 — NİHAİ ARAÇ TASLAĞI (draft)
+# Amaç: geleceğin donanımını bugünden profil diliyle yazmak ve mimarinin onu
+# taşıyabildiğini göstermek. Değerler kesin değildir; P8 görevleriyle netleşir.
+# Bu profil şu an başlatılamaz (status: draft) — profil yükleyici reddeder.
+# =============================================================================
+profile:
+  id: ecu_v1
+  description: "Özel ECU (SO-DIMM 260 pin Orin NX + STM32 ana MCU) + 4x CAN-FD BLDC sürücü + RTK GNSS"
+  status: draft
+
+compute:
+  module: jetson_orin_nx_16gb        # Orin Nano da aynı konnektöre takılabilir
+  jetpack: "7.2.x"
+  accelerators: [gpu, vic, nvdec, nvenc, dla0, dla1, pva]
+  cuda: true
+
+mechanics:
+  drive_type: skid_steer_4wd         # veya diff_drive + sarhoş teker; mekanik ekip kararı
+  wheel_radius_m: TBD
+  track_width_m: TBD
+  wheelbase_m: TBD
+  mass_kg: TBD
+  max_payload_kg: 10
+
+limits:
+  max_linear_mps: 1.5
+  max_angular_rps: 1.2
+
+drive:
+  hardware_plugin: kargo_hardware/CanFdMotorSystem
+  controller: diff_drive_controller
+  control_rate_hz: 100
+  bus:
+    interface: can0                  # SocketCAN (Jetson dahili CAN veya ECU üzerinden)
+    bitrate_nominal: 1000000
+    bitrate_data: 5000000            # TBD sürücü firmware'iyle uyumlu
+  nodes:                             # kullanıcının BLDC sürücüleri (STM32G431 + TCAN1044V)
+    - {joint: wheel_front_left_joint, node_id: 1}
+    - {joint: wheel_front_right_joint, node_id: 2}
+    - {joint: wheel_rear_left_joint, node_id: 3}
+    - {joint: wheel_rear_right_joint, node_id: 4}
+  protocol: TBD                      # sürücü firmware'i ile birlikte tanımlanacak (T-082)
+
+mcu_link:
+  enabled: true
+  mcu: TBD                           # stm32h7xx | stm32n6xx
+  transport: udp                     # usb_cdc | uart | spi | udp (T-080)
+  heartbeat_timeout_ms: 100
+
+sensors:
+  lidar:
+    enabled: TBD                     # Q-11: lidar mı kamera mı
+    model: TBD                       # dış mekân dayanımlı (güneş ışığına dirençli) model
+  depth_camera:
+    enabled: TBD
+    model: TBD
+  imu:
+    source: ecu                      # ECU üzerindeki 2 IMU (biri ana, biri çapraz kontrol)
+  gnss:
+    enabled: true
+    model: TBD                       # RTK; Jetson'a doğrudan bağlı, PPS hem Jetson hem MCU
+    corrections: ntrip
+  range_sensors:                     # ECU MCU okur
+    - {name: front_left, type: tof}
+    - {name: front_right, type: tof}
+    - {name: rear_left, type: tof}
+    - {name: rear_right, type: tof}
+  environment_sensor: {enabled: true, source: ecu}   # sıcaklık/basınç/nem
+
+perception:
+  detector:
+    enabled: true
+    backend: tensorrt_dla
+    model: TBD
+
+compartment:
+  lock: {backend: kargo_drivers/EcuLinkLock}
+  lid_sensor: {backend: kargo_drivers/EcuLinkLidSensor}
+
+access:
+  providers: [keypad_pin_provider, qr_reader, remote_token]
+
+hmi:
+  keypad: {backend: ecu_link}
+  display: {backend: TBD}            # qt_qml | web_kiosk (ADR)
+
+safety:
+  estop: {hardware: mushroom_button_power_cut, sense: ecu}
+
+connectivity:
+  wifi: true
+  lte: TBD
+  fleet_link: backend

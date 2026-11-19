@@ -1,0 +1,59 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(colcon build:*)",
+      "Bash(colcon test:*)",
+      "Bash(colcon test-result:*)",
+      "Bash(colcon list:*)",
+      "Bash(rosdep check:*)",
+      "Bash(ros2 topic:*)",
+      "Bash(ros2 node:*)",
+      "Bash(ros2 param:*)",
+      "Bash(ros2 interface:*)",
+      "Bash(ros2 pkg:*)",
+      "Bash(ros2 doctor:*)",
+      "Bash(ros2 control list_controllers:*)",
+      "Bash(ros2 control list_hardware_interfaces:*)",
+      "Bash(ros2 lifecycle get:*)",
+      "Bash(ros2 lifecycle list:*)",
+      "Bash(check_urdf:*)",
+      "Bash(xacro:*)",
+      "Bash(python3 -m pytest:*)",
+      "Bash(python3 -c:*)",
+      "Bash(tegrastats:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git checkout -b:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(ls:*)",
+      "Bash(tree:*)"
+    ],
+    "ask": [
+      "Bash(sudo:*)",
+      "Bash(git push:*)",
+      "Bash(rm -rf:*)",
+      "Bash(ros2 launch:*)",
+      "Bash(ros2 run:*)",
+      "Bash(ros2 lifecycle set:*)",
+      "Bash(ros2 service call:*)",
+      "Bash(ros2 action send_goal:*)",
+      "Bash(nvpmodel:*)",
+      "Bash(jetson_clocks:*)",
+      "Bash(STM32_Programmer_CLI:*)",
+      "Bash(st-flash:*)",
+      "Bash(apt:*)",
+      "Bash(apt-get:*)",
+      "Bash(pip install:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Bash(dd:*)",
+      "Bash(mkfs:*)"
+    ]
+  }
+}

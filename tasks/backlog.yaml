@@ -1,0 +1,1062 @@
+# =============================================================================
+# KARGO — Görev Backlog'u (tek doğru kaynak)
+# Kullanım: Claude Code'da `/task T-xxx` veya `/task next`. Şema: tasks/README.md
+# Statü: todo | in_progress | review | blocked | done | future
+# hardware: none (laptop yeterli) | jetson | bench (araç takozda) | vehicle (zeminde)
+# =============================================================================
+schema_version: 1
+
+phases:
+  P0: "Temel — repo, ortam, çekirdek paketler, profil sistemi, URDF, CI"
+  P1: "Platform — motorlar, sensörler, güvenlik v0, teleop"
+  P2: "Simülasyon — dijital ikiz"
+  P3: "Kestirim — EKF, haritalama, lokalizasyon"
+  P4: "Navigasyon — Nav2, collision monitor, istasyonlar"
+  P5: "Görev MVP — hazne, PIN, teslimat FSM, operatör arayüzü"
+  P6: "Algılama ve GPU — derinlik, TensorRT tespit, performans"
+  P7: "Sağlamlaştırma — kara kutu, failsafe test seti, otomatik başlatma → MVP DEMO"
+  P8: "Gelecek — kargo_link, ECU, CAN-FD, RTK GNSS, dış mekân, QR, backend, Orin NX"
+
+tasks:
+
+  # ===================================================================== P0
+  - id: T-001
+    title: "Repo ve colcon çalışma alanı iskeleti"
+    phase: P0
+    status: todo
+    depends_on: []
+    hardware: none
+    read_first: [CLAUDE.md, docs/01_mimari.md, contracts/packages.yaml, docs/07_kodlama_kurallari.md]
+    goal: >-
+      P0 paketlerini (kargo_interfaces, kargo_common, kargo_description, kargo_config,
+      kargo_bringup) boş ama derlenebilir hâlde oluştur; lint/format yapılandırmalarını ve
+      pre-commit'i kur.
+    deliverables:
+      - "src/ altında packages.yaml'daki yollarla 5 P0 paketi (package.xml format 3, CMakeLists/setup.py)"
+      - ".clang-format, .clang-tidy, ruff.toml, .pre-commit-config.yaml"
+      - "firmware/COLCON_IGNORE korunur; boş katman dizinlerine .gitkeep"
+      - "git deposu başlatılır, ilk commit"
+    acceptance:
+      - "colcon build --symlink-install hatasız ve uyarısız"
+      - "colcon test ile ament lint testleri koşar ve geçer"
+      - "colcon list çıktısında 5 P0 paketi görünür"
+      - "pre-commit run --all-files temiz"
+    tests: ["ament_lint_auto (her pakette)"]
+    learn: [colcon, ament_cmake, ament_python, package.xml bağımlılık türleri]
+    notes: ""
+
+  - id: T-002
+    title: "Geliştirme ortamı — laptop devcontainer + Jetson kurulum scripti"
+    phase: P0
+    status: todo
+    depends_on: [T-001]
+    hardware: jetson
+    read_first: [docs/09_gelistirme_ortami.md, docs/adr/0001-platform-jetpack72-jazzy.md, docs/adr/0006-dds-yerel-uzak-izleme-foxglove.md]
+    goal: >-
+      Laptopta (Ubuntu 26.04, NVIDIA GPU yok) Jazzy + Gazebo Harmonic devcontainer'ı; Jetson'da
+      (JetPack 7.2.x) tekrarlanabilir ROS 2 Jazzy kurulum scripti ve ortam değişkenleri.
+    deliverables:
+      - ".devcontainer/devcontainer.json + Dockerfile (osrf/ros:jazzy-desktop-full tabanı; nav2, ros2_control, ros2_controllers, robot_localization, slam_toolbox, foxglove_bridge, ros_gz)"
+      - "Container'a /dev/dri (AMD iGPU) ve X11/Wayland geçişi"
+      - "tools/setup_jetson.sh (idempotent: ROS apt deposu, paketler, rosdep, kullanıcı grupları dialout/gpio/video/plugdev)"
+      - "tools/env.sh (ROS_DOMAIN_ID, ROS_AUTOMATIC_DISCOVERY_RANGE, RMW notu)"
+      - "docs/09 güncellemesi (gerçek komutlar, karşılaşılan sorunlar)"
+    acceptance:
+      - "Laptop: container derlenir, içinde colcon build/test geçer, ros2 doctor uyarısız"
+      - "Laptop: gz sim GUI ile örnek bir dünya açılır, RViz2 açılır"
+      - "Jetson: setup_jetson.sh ikinci kez çalıştırıldığında değişiklik yapmaz"
+      - "Jetson: talker/listener demo çalışır; nvpmodel -q ve JetPack sürümü notes'a kaydedilir"
+      - "Jetson (Super devkit): 15W, 25W ve MAXN_SUPER modları listede ve MAXN_SUPER seçilebiliyor; değilse kurulum yapılandırması düzeltilir ve notes'a yazılır"
+    tests: ["Manuel doğrulama adımları notes alanında"]
+    learn: [Docker devcontainer, rosdep, DDS keşfi, ROS_DOMAIN_ID]
+    notes: ""
+
+  - id: T-003
+    title: "kargo_interfaces — msg/srv/action tanımları"
+    phase: P0
+    status: todo
+    depends_on: [T-001]
+    hardware: none
+    read_first: [docs/04_arayuz_sozlesmeleri.md, contracts/topics.yaml]
+    goal: "docs/04 §5'teki tüm arayüzleri tanımla; enum'lar sabit olarak, alanlar SI birimli ve yorumlu."
+    deliverables:
+      - "msg: SystemState, SafetyState, SafetyEvent, SpeedLimitRequest, MotorState, MotorStateArray, KeyEvent, Credential, CompartmentState, DeliveryStatus"
+      - "srv: SetSystemMode, RequestCompartmentOpen, SetExpectedCredential"
+      - "action: GoToStation, ExecuteDelivery"
+    acceptance:
+      - "Paket derlenir; ros2 interface show ile her tip görünür"
+      - "Her alanın birim ve anlam yorumu var; enum değerleri sabit (uint8 + const)"
+      - "contracts/topics.yaml'da geçen tüm kargo_interfaces tipleri mevcut"
+    tests: ["Basit pytest: tüm tipler import edilebilir ve örneklenebilir"]
+    learn: [IDL, msg/srv/action farkı, rosidl]
+    notes: ""
+
+  - id: T-004
+    title: "kargo_common — QoS presetleri, TopicWatchdog, yardımcılar"
+    phase: P0
+    status: todo
+    depends_on: [T-003]
+    hardware: none
+    read_first: [contracts/qos_profiles.yaml, docs/07_kodlama_kurallari.md, docs/05_guvenlik.md]
+    goal: >-
+      Ortak C++ (ve gerekirse Python) kütüphanesi: qos::sensor_image/sensor_scan/sensor_imu/
+      command/state_latched/events/default_qos; zamanı enjekte edilebilen (test edilebilir)
+      TopicWatchdog; birim ve parametre doğrulama yardımcıları.
+    deliverables:
+      - "include/kargo_common/qos.hpp (+ Python modülü kargo_common_py/qos.py)"
+      - "include/kargo_common/topic_watchdog.hpp — saf C++ çekirdek (sahte saatle test), ROS sarmalayıcısı ayrı"
+      - "include/kargo_common/units.hpp, param_validation.hpp"
+    acceptance:
+      - "QoS presetleri contracts/qos_profiles.yaml ile birebir (test: YAML'ı okuyup karşılaştırır)"
+      - "TopicWatchdog: timeout, toparlanma (recovery_s), ilk mesaj gelmeden davranış testleri"
+      - "Kütüphane ROS düğümü başlatmadan test edilebilir"
+    tests: ["gtest: qos_test, topic_watchdog_test, units_test"]
+    learn: [QoS politikaları, zamanı enjekte ederek test, header-only vs paylaşımlı kütüphane]
+    notes: ""
+
+  - id: T-005
+    title: "kargo_config — profil yükleyici ve doğrulayıcı"
+    phase: P0
+    status: todo
+    depends_on: [T-001]
+    hardware: none
+    read_first: [src/bringup/kargo_config/profiles/README.md, src/bringup/kargo_config/profiles/dev_proto_v0.yaml, src/bringup/kargo_config/profiles/sim.yaml, docs/01_mimari.md]
+    goal: >-
+      Profil ve saha dosyalarını yükleyen, extends çözen, şemaya ve moda göre doğrulayan,
+      alt sistem parametrelerini üreten Python modülü + CLI. Hatalı konfigürasyon başlatmayı
+      açık mesajla durdurur (F-17).
+    deliverables:
+      - "kargo_config Python modülü: load_profile(id), load_site(id), resolve_extends (derin birleştirme, listeler ezilir)"
+      - "Şema doğrulama (rosdep ile kurulabilen bir kütüphane veya dataclass tabanlı); bilinmeyen anahtar uyarısı"
+      - "Mod gereksinim tablosu: hangi mod hangi alanları TBD olmadan ister"
+      - "Yetenek kontrolü (ör. mapping → lidar enabled)"
+      - "CLI: ros2 run kargo_config validate --profile dev_proto_v0 --site lab --mode bench"
+      - "Profilden parametre üretimi (diff_drive_controller, sensör sürücüleri, arbiter limitleri) — saf fonksiyonlar"
+    acceptance:
+      - "sim profili tüm modlarda geçerli"
+      - "dev_proto_v0 bench modunda TBD port alanları yüzünden reddedilir, mesajda alan yolu yazar (beklenen davranış)"
+      - "ecu_v1 (draft) her modda reddedilir"
+      - "extends birleştirme testleri (iç içe dict, liste ezme)"
+    tests: ["pytest: test_load, test_extends, test_tbd_by_mode, test_capabilities, test_param_generation"]
+    learn: [konfigürasyon yönetimi, şema doğrulama, launch'tan önce hata yakalama]
+    notes: ""
+
+  - id: T-006
+    title: "kargo_description — profil parametreli URDF ve TF"
+    phase: P0
+    status: todo
+    depends_on: [T-005]
+    hardware: none
+    read_first: [contracts/tf_tree.yaml, src/platform/CLAUDE.md, src/bringup/kargo_config/profiles/sim.yaml]
+    goal: >-
+      4 tekerli gövde, sensör çerçeveleri ve ros2_control bloğu içeren xacro; ölçüler ve donanım
+      eklentisi profilden. RViz'de görüntüleme launch'ı.
+    deliverables:
+      - "urdf/kargo.urdf.xacro (+ makrolar: wheel, sensors, ros2_control)"
+      - "launch/display.launch.py (profile argümanı, robot_state_publisher, RViz)"
+      - "rviz/kargo.rviz"
+      - "Nav2 robot_base_frame kararı (base_footprint varsayılan) — tf_tree.yaml decisions_pending kapatılır"
+    acceptance:
+      - "check_urdf sim profiliyle üretilen URDF için geçer"
+      - "Frame adları tf_tree.yaml ile birebir (test)"
+      - "Profil drive.hardware_plugin değişince ros2_control <plugin> etiketi değişir (test)"
+      - "RViz'de model doğru yönde (x ileri) ve tekerlek joint'leri hareket ettirilebilir"
+    tests: ["pytest: xacro üretimi + check_urdf + frame adı karşılaştırması"]
+    learn: [URDF/xacro, TF, robot_state_publisher, REP-103/105]
+    notes: ""
+
+  - id: T-007
+    title: "CI — GitHub Actions ile derleme ve test"
+    phase: P0
+    status: todo
+    depends_on: [T-001, T-005]
+    hardware: none
+    read_first: [docs/06_test_stratejisi.md]
+    goal: "Her push/PR'da Ubuntu 24.04 + Jazzy üzerinde CUDA'sız derleme, test, profil ve sözleşme doğrulaması."
+    deliverables:
+      - ".github/workflows/ci.yaml (ros-tooling setup-ros / action-ros-ci veya eşdeğeri; KARGO_WITH_CUDA=OFF)"
+      - "Adım: tüm active profilleri validate et; contracts/*.yaml yamllint"
+    acceptance:
+      - "Temiz bir PR'da CI yeşil; kasıtlı bozuk profil ile CI kırmızı"
+    tests: ["CI'ın kendisi"]
+    learn: [CI, sürekli doğrulama]
+    notes: ""
+
+  # ===================================================================== P1
+  - id: T-010a
+    title: "IKA Tank v7'nin derlenmesi ve iki karta yüklenmesi"
+    phase: P1
+    status: todo
+    depends_on: []
+    hardware: bench
+    read_first: [firmware/hoverboard_foc/README.md, firmware/CLAUDE.md]
+    goal: >-
+      README_TR.md'ye göre v7 kaynağı hazır ama kartlara yüklenmedi; kartlarda eski sürüm var ve
+      protokol başlıkları uyuşmuyor. v7'yi STM32CubeCLT'nin ARM GNU derleyicisiyle derle, host
+      testlerini koştur; kullanıcı iki karta yükler. Kaynak koda dokunulmaz.
+    deliverables:
+      - "Derleme çıktısı (build/ — git dışı) ve YUKLEME_SHA256.json özetinin notes'a kaydı"
+      - "Yükleme prosedürü (tests/bench/) — iki kart için"
+      - "Profil: drive.firmware.flashed = true"
+    acceptance:
+      - "test_firmware_host.py geçer"
+      - "build_firmware.py hatasız biter; boyut çıktısı STM32F103RC flash sınırı içinde (notes)"
+      - "İki kart da yüklendi; açılışta normal bip, 0xABD3 başlıklı geri bildirim çerçeveleri görülüyor (basit seri okuma)"
+    tests: ["Host testi", "Bench prosedürü"]
+    learn: [ARM GNU araç zinciri, STM32 yükleme, sürüm izlenebilirliği (SHA256)]
+    notes: "Claude Code yükleme yapmaz; komutları hazırlar, yüklemeyi kullanıcı yapar."
+
+  - id: T-010
+    title: "IKA Tank v7 protokolünün tezgahta doğrulanması"
+    phase: P1
+    status: todo
+    depends_on: [T-002, T-010a]
+    hardware: bench
+    read_first: [docs/hardware/hoverboard_protokol.md, firmware/hoverboard_foc/README.md, docs/02_donanim.md, docs/05_guvenlik.md]
+    goal: >-
+      Firmware ve protokol kaynak koddan belgelendi (IKA Tank v7: TX 10 B 0xABD2, RX 24 B 0xABD3,
+      firmware karıştırıcısı açık, komut başına ctrlMod). Bu görev kaynak koddan çıkarılan her
+      varsayımı gerçek kartla doğrular: ROS'tan bağımsız bir Python script ile tekerlekleri havada
+      döndür, gerçek çerçeveleri yakala, yönleri/birimleri/zaman aşımını ölç. Firmware'e dokunmaz
+      (değişiklikler T-010b). Sonraki tüm hareket işinin temeli.
+    deliverables:
+      - "tools/hoverboard_probe.py (pyserial; rover_v7 kodlama/çözme, 50 Hz nötr SPD akışı, kademeli hız, CSV kaydı; eski hover_diag.py yerine)"
+      - "docs/hardware/hoverboard_protokol.md güncellemesi: 'doğrula' maddelerinin sonucu + yakalanmış gerçek çerçeveler (golden vectors)"
+      - "Profil güncellemesi: boards[*].channel_map/invert, feedback_sign_vs_cmd, command_units_per_rad_s, serial_timeout_ms (ölçülen)"
+      - "/bench-test prosedürü ve sonuçları (tests/bench/)"
+    acceptance:
+      - "Kaynak koddan türetilen golden vector'lerle üretilen komutlara kart doğru tepki verir; checksum'ı bozuk çerçeve yok sayılır"
+      - "Her kart için kanal→teker eşlemesi, komut yönü (invert) ve geri bildirim işareti belirlendi"
+      - "SPD modunda komut birimi ↔ ölçülen rpm tablosu: teker başına en az 5 nokta; '1 birim ≈ 1 rpm' varsayımı doğrulandı veya düzeltildi"
+      - "SPD ve VLT modları düşük hızda (≤ 100 rpm) karşılaştırıldı; otonomi modu kararı notes'ta"
+      - "F-05: komut akışı kesilince motor gücünün kesilme süresi ölçüldü (beklenen ≈0.8 s) ve profile yazıldı"
+      - "Geri bildirim frekansı, batarya gerilimi (multimetreyle), sıcaklık ve status bitleri doğrulandı"
+      - "Bayraksız sıfır komutta aktif tutuş (teker elle zor döner) ve coast bayrağında serbest dönüş gözlendi"
+    tests: ["Bench prosedürü (S6)"]
+    learn: [seri protokol çözümleme, checksum, firmware zaman aşımı, kalibrasyon]
+    notes: ""
+
+  - id: T-010b
+    title: "Hoverboard firmware v8 — otonomiye uygun ayarlar"
+    phase: P1
+    status: todo
+    depends_on: [T-010]
+    hardware: bench
+    read_first: [firmware/hoverboard_foc/README.md, docs/hardware/hoverboard_protokol.md, firmware/CLAUDE.md, docs/05_guvenlik.md]
+    goal: >-
+      v7'ye dokunmadan firmware_tank_v8 klasöründe otonomi için gereken değişiklikler:
+      SERIAL_TIMEOUT 160 → 40 (≈0.2 s), geçerli seri komut geldikçe inaktivite sayacının
+      sıfırlanması, ENABLE_ODOMETRY (hall sayaçlı 28 baytlık geri bildirim). Kullanıcı derler ve
+      yükler; Claude Code kaynak değişikliğini, host testlerini ve dokümanı hazırlar.
+    deliverables:
+      - "firmware/hoverboard_foc/firmware_tank_v8/ (README_TR.md değişiklik listesi, KAYNAK_SHA256.json)"
+      - "test_firmware_host.py genişletmesi: timeout süresi, inaktivite sayacı sıfırlama, 28 bayt çerçeve checksum"
+      - "docs/hardware/hoverboard_protokol.md: v8 farkları + v7_odom_28 golden vector'leri"
+      - "Profil: protocol/feedback_layout/serial_timeout_ms/inactivity güncellemesi"
+    acceptance:
+      - "Host testleri geçer (ARM derlemesi kullanıcıda; HEX üretildi iddiası yalnızca derleme çıktısıyla)"
+      - "Bench: komut kesilince güç kesilme süresi ≤ 250 ms (F-05)"
+      - "Bench: Jetson 50 Hz nötr komut gönderirken kart 10 dk boyunca kapanmaz (F-19 önlemi)"
+      - "Bench: hall sayaçları ileri/geri doğru işaretle artar; 10 tam tur ≈ beklenen adım sayısı"
+      - "Mevcut manuel sürüş kodu v8 ile uyumluluk notu (değişen çerçeve uzunluğu) README_TR.md'de"
+    tests: ["test_firmware_host.py (host GCC)", "Bench prosedürü"]
+    learn: [gömülü firmware'de güvenlik zaman aşımları, odometri çözünürlüğü]
+    notes: "Kullanıcı onayı olmadan başlama; firmware değişikliği kullanıcının kararıdır."
+
+  - id: T-011
+    title: "kargo_hardware — HoverboardUartSystem (ros2_control eklentisi)"
+    phase: P1
+    status: todo
+    depends_on: [T-004, T-005, T-006, T-010]
+    hardware: bench
+    read_first: [src/platform/CLAUDE.md, docs/adr/0003-ros2-control-donanim-soyutlama.md, docs/hardware/hoverboard_protokol.md, contracts/plugin_interfaces.yaml]
+    goal: >-
+      İki hoverboard kartını tek bir SystemInterface olarak sun: 4 teker joint'i için hız
+      komutu, hız (+entegre pozisyon; v8'de hall sayacı) durumu; ek durumlar (DC akım, kart
+      gerilimi, sıcaklık, status bitleri, motor hata kodları) state interface olarak. Protokol
+      rover_v7 (docs/hardware/hoverboard_protokol.md): SPD modu, firmware karıştırıcısı için ters
+      karıştırma, sıfır hızda bayraksız nötr (aktif tutuş). Saf C++ codec, soyut taşıyıcı, bloklamasız I/O.
+    deliverables:
+      - "kargo_hardware/codec/hoverboard_codec.{hpp,cpp} — ROS'suz; rover_v7 (10 B TX / 24 B RX) + v7_odom_28 düzeni; ters karıştırma; kayan pencere senkronizasyonu"
+      - "kargo_hardware/transport/{itransport.hpp, serial_transport.cpp} — non-blocking termios"
+      - "HoverboardUartSystem (Jazzy SystemInterface): kart başına I/O thread'i + çift tampon"
+      - "MotorStateBroadcaster (küçük controller eklentisi) → /platform/motor_states, /platform/battery"
+      - "plugins.xml, profilden parametre okuma, diagnostics"
+    acceptance:
+      - "Codec golden vector testleri geçer: protokol dokümanı §6 + T-010'da yakalanan gerçek çerçeveler (encode + decode)"
+      - "Ters karıştırma testi: teker bazlı (L, R) → (steer, speed) → firmware karıştırıcı formülüyle geri (L, R) ±1 birim"
+      - "Status bitleri ve hata kodları diagnostics'e ve MotorState'e doğru eşlenir (test)"
+      - "Bozuk checksum / yarım çerçeve / kayık başlangıç testleri geçer"
+      - "Mock transport ile: verilen rad/s → beklenen bayt dizisi (invert ve ölçek dahil)"
+      - "on_deactivate ve on_error sıfır komut gönderir (test)"
+      - "read()+write() tek çevrimi < 1 ms (Jetson'da ölçüm)"
+      - "Tezgah: komut edilen teker hızına ±%10 içinde ulaşılır (tekerlekler havada)"
+      - "Tezgah: kablo çekilince diagnostics ERROR, hız durumu 0; geri takılınca otomatik toparlanma"
+    tests: ["gtest: codec_test, transport_mock_test, system_interface_test", "Bench prosedürü"]
+    learn: [ros2_control mimarisi, HAL tasarımı, lock-free tampon, birim dönüşümü sınırda]
+    notes: ""
+
+  - id: T-012
+    title: "Controller yapılandırması ve odometri kalibrasyonu"
+    phase: P1
+    status: todo
+    depends_on: [T-011, T-013, T-014]
+    hardware: vehicle
+    read_first: [docs/adr/0003-ros2-control-donanim-soyutlama.md, contracts/tf_tree.yaml]
+    goal: >-
+      diff_drive_controller (her tarafta 2 teker), joint_state_broadcaster ve
+      MotorStateBroadcaster yapılandırması; düz çizgi ve dönüş testleriyle odometri kalibrasyonu.
+    deliverables:
+      - "Profilden üretilen controllers.yaml (enable_odom_tf: false, cmd_vel_timeout, limitler profilden)"
+      - "~/cmd_vel ← /platform/cmd_vel ve ~/odom → /platform/odom/wheel remap'leri"
+      - "docs/procedures/odometri_kalibrasyonu.md (5 m düz çizgi, 5×360° dönüş)"
+      - "Profilde wheel_radius_multiplier, wheel_separation_multiplier, command_units_per_rad_s"
+    acceptance:
+      - "Kalibrasyon sonrası 5 m düz çizgide odometri hatası < %3"
+      - "5×360° yerinde dönüşte yaw hatası < %10 (skid-steer; EKF öncesi)"
+      - "Jazzy diff_drive_controller parametre adları resmi dokümandan doğrulandı (notes)"
+    tests: ["Saha prosedürü + bag kaydı (S6/S7)"]
+    learn: [diff-drive kinematiği, skid-steer kayması, odometri kalibrasyonu]
+    notes: ""
+
+  - id: T-013
+    title: "Teleop — joystick/klavye, deadman"
+    phase: P1
+    status: todo
+    depends_on: [T-003]
+    hardware: none
+    read_first: [docs/05_guvenlik.md, contracts/topics.yaml]
+    goal: "TwistStamped üreten teleop (joystick öncelikli, klavye yedek) → /cmd_vel/teleop; deadman tuşu zorunlu."
+    deliverables:
+      - "teleop launch + config (teleop_twist_joy stamped çıkış; deadman; hız ölçeği profil teleop limitinden)"
+      - "Klavye yedeği"
+    acceptance:
+      - "Deadman bırakılınca yayın durur → arbiter cmd_timeout ile sıfır (T-014 ile birlikte test)"
+      - "Teleop hızı profil teleop_max_linear_mps'i aşamaz"
+    tests: ["launch_testing: joy mesajı enjekte → beklenen TwistStamped"]
+    learn: [teleop, deadman prensibi]
+    notes: ""
+
+  - id: T-014
+    title: "kargo_safety v0 — motion_arbiter + system_state"
+    phase: P1
+    status: todo
+    depends_on: [T-003, T-004, T-005]
+    hardware: none
+    read_first: [src/safety/CLAUDE.md, docs/05_guvenlik.md, docs/adr/0004-tek-hareket-yetki-noktasi.md]
+    goal: >-
+      docs/05 §3 şartnamesine birebir uyan motion_arbiter ve §2 geçiş tablosunu uygulayan
+      system_state. Mantık saf C++ sınıfları, düğümler ince kabuk. health_monitor v0 sabit OK yayınlar.
+    deliverables:
+      - "ArbiterCore (saf C++): kaynak seçimi, tazelik, durum kapısı, hız sınırı birleştirme, rampa"
+      - "SystemStateMachine (saf C++): geçiş tablosu, mandallı ESTOP"
+      - "motion_arbiter_node, system_state_node (lifecycle, component); /safety/heartbeat"
+      - "SetSystemMode servisi"
+    acceptance:
+      - "Girdi yokken /platform/cmd_vel 50 Hz sıfır yayınlar (F-04)"
+      - "MANUAL'da yalnızca teleop geçer; AUTONOMOUS'ta mission > nav"
+      - "Bayat (timeout aşan) ve gelecekten zaman damgalı mesajlar elenir (F-16)"
+      - "ESTOP mandallı; yalnızca reset ile çıkılır"
+      - "Hız sınırı = min(profil, saha, degraded, geçerli SpeedLimitRequest)"
+      - "Fren rampası hızlanma rampasından diktir"
+      - "safety-reviewer ONAY"
+    tests: ["gtest: arbiter_core_test (her kural), state_machine_test (tüm geçişler + geçersizler)", "launch_testing: arbiter_node_test"]
+    learn: [güvenlik tasarımı, default-deny, saf fonksiyon + ince düğüm deseni]
+    notes: ""
+
+  - id: T-015
+    title: "udev kuralları ve kalıcı cihaz isimleri"
+    phase: P1
+    status: todo
+    depends_on: [T-002]
+    hardware: jetson
+    read_first: [docs/09_gelistirme_ortami.md]
+    goal: "Tüm seri/USB cihazlar /dev/kargo/<ad> altında kalıcı isimle görünsün."
+    deliverables:
+      - "tools/udev/99-kargo.rules + tools/udev/install.sh"
+      - "Seri numarası/port yolu bulma talimatı (udevadm info)"
+    acceptance:
+      - "Çıkar-tak ve yeniden başlatma sonrası /dev/kargo/{lidar,motor_front,motor_rear} doğru cihazı gösterir"
+    tests: ["Bench prosedürü"]
+    learn: [udev, Linux cihaz yönetimi]
+    notes: ""
+
+  - id: T-016
+    title: "Sensörlerin devreye alınması — lidar + RealSense"
+    phase: P1
+    status: todo
+    depends_on: [T-005, T-006, T-015]
+    hardware: jetson
+    read_first: [docs/02_donanim.md, docs/03_hesaplama_haritasi.md, contracts/topics.yaml, contracts/qos_profiles.yaml]
+    goal: >-
+      Lidar sürücüsünü seç (rplidar_ros / sllidar_ros2: Jazzy'de mevcudiyet ve A1 desteği) ve
+      RealSense'i JetPack 7.2.x üzerinde çalıştır (apt vs kaynak+CUDA karşılaştır). Profilden
+      parametrelenen sensors.launch.py ile sözleşme topic'lerine remap.
+    deliverables:
+      - "sensors.launch.py (profilden; RealSense publish_tf false; composable container)"
+      - "Sürücü seçim notu (notes) ve gerekirse ADR"
+      - "60 s MCAP kaydı (replay testleri için; yol notes'a)"
+    acceptance:
+      - "ros2 topic hz: tüm sensör topic'leri sözleşme nominal değerlerine ±%20"
+      - "ros2 topic info -v: QoS sözleşmeyle uyumlu veya fark notes'ta belgelendi"
+      - "RViz'de lidar taraması ve derinlik bulutu aynı duvarı aynı yerde gösterir (TF/URDF doğrulaması)"
+      - "D435i IMU /sensors/imu/data'da; eksenler REP-103'e uygun (araç dururken z ivmesi ≈ +9.8)"
+    tests: ["Bench prosedürü", "contract_test (T-019 sonrası)"]
+    learn: [sensör sürücüleri, remap, QoS uyumluluğu, statik TF, kamera optik çerçevesi]
+    notes: ""
+
+  - id: T-017
+    title: "GPIO çevre birimleri — keypad, kilit, E-stop algılama, (ileride) kapak sensörü"
+    phase: P1
+    status: todo
+    depends_on: [T-003, T-004, T-005]
+    hardware: bench
+    read_first: [contracts/plugin_interfaces.yaml, docs/05_guvenlik.md, src/bringup/kargo_config/profiles/dev_proto_v0.yaml]
+    goal: >-
+      kargo_drivers: libgpiod (v2) ile matris keypad düğümü; E-stop NC kontağı için gpio_input
+      düğümü (/safety/estop_hw); LockBackend ve LidSensorBackend temel sınıfları +
+      JetsonGpio/Mock/AssumedClosed implementasyonları. Solenoid için maksimum açık kalma
+      süresi sürücüde zorlanır. Kapak sensörü donanımı ertelendi; AssumedClosed + keypad onayı.
+    deliverables:
+      - "gpio_matrix_keypad düğümü → /hmi/keypad/key (KeyEvent)"
+      - "gpio_input düğümü (debounce, aktif-düşük) → /safety/estop_hw"
+      - "LockBackend, LidSensorBackend (pluginlib) + JetsonGpioLock, JetsonGpioLidSensor, MockLock, MockLidSensor, AssumedClosed (confirm_key destekli)"
+      - "docs/hardware/jetson_40pin_eslemesi.md (header pini → gpiochip/line)"
+    acceptance:
+      - "E-stop basılınca /safety/estop_hw ≤ 50 ms içinde true; kablo çıkarılınca da true (NC); bench"
+      - "16 tuşun her biri tek KeyEvent üretir; 50 basışta çift sayım yok (debounce)"
+      - "Kilit darbesi profil pulse_ms ±10 ms (kullanıcı lojik analizör/osiloskopla ölçer)"
+      - "max_on_ms aşılırsa kilit zorla kapanır ve SafetyEvent yayınlanır (F-11; mock testi + bench)"
+    tests: ["gtest: keypad_debounce_test (sahte zaman), lock_max_on_test (MockLock)", "Bench prosedürü"]
+    learn: [libgpiod, matris tarama, debounce, pluginlib]
+    notes: ""
+
+  - id: T-018
+    title: "Diagnostics ve health_monitor v1"
+    phase: P1
+    status: todo
+    depends_on: [T-014, T-016]
+    hardware: jetson
+    read_first: [docs/05_guvenlik.md, src/safety/CLAUDE.md]
+    goal: >-
+      Sürücülerde diagnostic_updater, diagnostic_aggregator yapılandırması; health_monitor
+      profil safety.watchdogs'tan topic watchdog'ları kurar, sıcaklık ve eğimi izler, SafetyState üretir.
+    deliverables:
+      - "health_monitor_node (TopicWatchdog kullanır), aggregator config"
+      - "Sıcaklık kaynağı: /sys/class/thermal veya tegrastats ayrıştırıcı"
+      - "IMU eğim → ESTOP (F-13)"
+      - "Motor kartı sağlığı: takılma tespiti (komut ≠ 0, hız ≈ 0, akım yüksek; F-18), kart kapanması tespiti ve nedeni (F-19), kart sıcaklığı eşikleri (F-09)"
+    acceptance:
+      - "F-01, F-02, F-03, F-09, F-13, F-18, F-19 için otomatik testler geçer (sahte yayıncılarla)"
+      - "Lidar kablosu çekilince araç ≤ 0.5 s içinde STOP'a geçer (bench)"
+    tests: ["launch_testing: health_monitor_test", "Bench prosedürü"]
+    learn: [diagnostics, watchdog tasarımı, durum birleştirme]
+    notes: ""
+
+  - id: T-019
+    title: "Bringup v0 — robot.launch.py (profil × saha × mod) ve contract_test"
+    phase: P1
+    status: todo
+    depends_on: [T-005, T-006, T-011, T-014, T-016]
+    hardware: jetson
+    read_first: [docs/01_mimari.md, contracts/topics.yaml, contracts/packages.yaml]
+    goal: >-
+      Tek giriş noktası: profil/saha/mod argümanlarıyla alt sistemleri, container'ları ve
+      lifecycle yöneticilerini başlatan launch. Çalışan sistemi sözleşmeye karşı denetleyen contract_test.
+    deliverables:
+      - "kargo_bringup/launch/robot.launch.py + alt launch'lar (platform, sensors, safety, teleop)"
+      - "nav2_lifecycle_manager örnekleri (platform/navigation/mission)"
+      - "contract_test: topics.yaml'ı okur, aktif mod için beklenen topic'lerin varlığını, tipini, frekansını ve TF zincirini doğrular"
+    acceptance:
+      - "mode:=bench ve mode:=teleop Jetson'da tek komutla kalkar"
+      - "Hatalı profil → launch başlamadan açık hata (F-17)"
+      - "contract_test bench modunda geçer"
+      - "Teleop ile araç sürülür (M1 kilometre taşı)"
+    tests: ["launch_testing: contract_test", "Saha: teleop sürüşü"]
+    learn: [ROS 2 launch (Python), lifecycle yönetimi, composable container]
+    notes: ""
+
+  # ===================================================================== P2
+  - id: T-020
+    title: "kargo_sim — Gazebo Harmonic dijital ikizi"
+    phase: P2
+    status: todo
+    depends_on: [T-006, T-014, T-005]
+    hardware: none
+    read_first: [docs/06_test_stratejisi.md, src/bringup/kargo_config/profiles/sim.yaml, src/bringup/kargo_config/sites/sim_campus/site.yaml]
+    goal: >-
+      sim_campus dünyası, gz_ros2_control ile aynı controller'lar, Gazebo lidar/derinlik/IMU →
+      ros_gz_bridge ile sözleşme topic'leri. Aynı robot.launch.py profile:=sim ile çalışır.
+    deliverables:
+      - "worlds/sim_campus.sdf (koridorlar, bina girişleri, test aktörleri için yer)"
+      - "Sensör eklentileri URDF'te profil=sim iken etkin"
+      - "ros_gz_bridge yapılandırması (sözleşme adlarıyla)"
+    acceptance:
+      - "robot.launch.py profile:=sim site:=sim_campus mode:=teleop laptopta çalışır"
+      - "contract_test sim'de geçer"
+      - "Laptopta gerçek zaman oranı (RTF) ölçüldü, notes'ta (hedef ≥ 0.8)"
+    tests: ["contract_test (sim)"]
+    learn: [Gazebo Harmonic, sim zamanı, dijital ikiz]
+    notes: ""
+
+  - id: T-021
+    title: "Sim duman testi (headless, otomatik)"
+    phase: P2
+    status: todo
+    depends_on: [T-020]
+    hardware: none
+    read_first: [docs/06_test_stratejisi.md]
+    goal: "GUI'siz Gazebo ile robotun doğduğunu, arbiter üzerinden komutla hareket ettiğini ve odometrinin değiştiğini doğrulayan launch testi."
+    deliverables: ["kargo_sim/test/test_smoke.py"]
+    acceptance:
+      - "Test < 2 dk içinde biter, 5 ardışık koşuda kararlı"
+    tests: ["launch_testing (S4)"]
+    learn: [otomatik sim testleri, deterministik test]
+    notes: ""
+
+  # ===================================================================== P3
+  - id: T-030
+    title: "Local EKF — teker odometrisi + IMU füzyonu"
+    phase: P3
+    status: todo
+    depends_on: [T-012, T-016]
+    hardware: vehicle
+    read_first: [docs/01_mimari.md, contracts/tf_tree.yaml, docs/learning/README.md]
+    goal: >-
+      robot_localization ekf_local: teker odometrisinden ileri hız ve yaw hızı, IMU'dan yaw
+      hızı; two_d_mode; TF odom→base_footprint. Kovaryanslar kayıtlı veriyle ayarlanır.
+    deliverables:
+      - "kargo_localization/config/ekf_local.yaml (profilden IMU kaynağı)"
+      - "tools/analysis/odom_metrics.py (bag'den dönüş/düz çizgi hatası)"
+    acceptance:
+      - "5×360° dönüşte yaw hatası < 5° (yalnız teker odometrisine göre belirgin iyileşme, grafik notes'ta)"
+      - "TF odom→base_footprint tek yayıncılı (contract_test)"
+    tests: ["S5 replay: kayıtlı bag üzerinde metrik scripti"]
+    learn: [EKF tahmin/düzeltme, kovaryans, sensör füzyonu]
+    notes: ""
+
+  - id: T-031
+    title: "Haritalama iş akışı — SLAM Toolbox"
+    phase: P3
+    status: todo
+    depends_on: [T-030, T-019]
+    hardware: vehicle
+    read_first: [docs/adr/0007-mvp-ic-mekan-kapsami.md, src/bringup/kargo_config/sites/lab/site.yaml]
+    goal: "mode:=mapping ile teleop'la gezerek harita çıkarma; haritayı saha dizinine kaydetme; prosedür dokümanı."
+    deliverables:
+      - "slam_toolbox mapping config (A1M8 menzil/revizyona göre)"
+      - "tools/save_map.sh (posegraph serialize + map_saver yaml/pgm → sites/<site>/maps/)"
+      - "docs/procedures/haritalama.md"
+    acceptance:
+      - "Lab haritası çıkarıldı, döngü kapanması (loop closure) gerçekleşti, duvarlar düz"
+      - "Harita dosyaları sites/lab/maps/ altında, site.yaml'da referanslı"
+    tests: ["Saha prosedürü"]
+    learn: [SLAM, poz grafı, döngü kapanması, harita formatları]
+    notes: ""
+
+  - id: T-032
+    title: "Kayıtlı haritada lokalizasyon — AMCL vs SLAM Toolbox A/B"
+    phase: P3
+    status: todo
+    depends_on: [T-031]
+    hardware: vehicle
+    read_first: [docs/01_mimari.md, contracts/tf_tree.yaml]
+    goal: >-
+      AMCL ve SLAM Toolbox lokalizasyon modunu aynı kayıtlar üzerinde karşılaştır (doğruluk,
+      CPU, kaçırılma sonrası toparlanma), birini seç, ADR yaz.
+    deliverables:
+      - "amcl.yaml, slam_localization.yaml; istasyondan başlangıç pozu"
+      - "Zemine işaretli referans noktaları ve ölçüm prosedürü"
+      - "ADR: lokalizasyon yöntemi seçimi"
+    acceptance:
+      - "Seçilen yöntem işaretli noktalarda 3 turda ≤ 10 cm / ≤ 5° hata (M3)"
+      - "CPU kullanımı bütçe içinde"
+    tests: ["S5 replay + saha ölçümü"]
+    learn: [parçacık filtresi, tarama eşleştirme, A/B değerlendirme]
+    notes: ""
+
+  - id: T-033
+    title: "Lokalizasyon sağlığı izleme"
+    phase: P3
+    status: todo
+    depends_on: [T-032, T-018]
+    hardware: none
+    read_first: [docs/05_guvenlik.md]
+    goal: "localization_monitor: kovaryans/eşleşme skoruna göre sağlık → /estimation/localization_health; F-06 davranışı."
+    deliverables: ["localization_monitor düğümü + health_monitor entegrasyonu"]
+    acceptance:
+      - "Kaçırılma (kidnap) içeren kayıtta sağlık düşer ve STOP üretilir (F-06 testi)"
+    tests: ["S5 replay testi"]
+    learn: [lokalizasyon güvenilirliği, belirsizlik ölçümü]
+    notes: ""
+
+  # ===================================================================== P4
+  - id: T-040
+    title: "Nav2 temel yapılandırması (önce sim)"
+    phase: P4
+    status: todo
+    depends_on: [T-020, T-032]
+    hardware: none
+    read_first: [docs/03_hesaplama_haritasi.md, contracts/topics.yaml, src/bringup/kargo_config/params/budgets.yaml]
+    goal: >-
+      Nav2: planlayıcı (Smac 2D veya NavFn), kontrolcü (MPPI, DiffDrive modeli, Orin Nano CPU'suna
+      göre örnek sayısı; yedek RPP), local/global costmap (lidar obstacle + derinlik voxel +
+      inflation), velocity_smoother, stamped cmd_vel, footprint profilden.
+    deliverables:
+      - "kargo_navigation/config/nav2_params.yaml (profil/saha üzerine yazılabilir alanlar işaretli)"
+      - "navigation launch (Nav2 composition, lifecycle)"
+    acceptance:
+      - "Sim'de base→dropoff_a 10/10 çarpışmasız"
+      - "Aynı parametreler Jetson'da (kayıtlı haritayla, araç dururken) bütçe içinde CPU"
+    tests: ["S4 sim senaryoları 1–2"]
+    learn: [Nav2 mimarisi, costmap katmanları, MPPI, planlayıcı/kontrolcü ayrımı]
+    notes: ""
+
+  - id: T-041
+    title: "Collision Monitor — durma/yavaşlama poligonları"
+    phase: P4
+    status: todo
+    depends_on: [T-040]
+    hardware: none
+    read_first: [docs/05_guvenlik.md]
+    goal: "Footprint'ten türetilen stop/slowdown poligonları; kaynaklar lidar + derinlik; çıkış /cmd_vel/nav."
+    deliverables: ["collision_monitor config", "sim senaryosu: ani engel"]
+    acceptance:
+      - "Sim: 0.5 m/s'de 0.8 m önde aniden beliren engelde temas olmadan durur"
+      - "Slowdown bölgesinde hız beklenen orana düşer"
+    tests: ["S4 sim: ani engel testi"]
+    learn: [reaktif güvenlik katmanı, poligon tabanlı tespit]
+    notes: ""
+
+  - id: T-042
+    title: "Yaya ortamına uygun Behavior Tree"
+    phase: P4
+    status: todo
+    depends_on: [T-040]
+    hardware: none
+    read_first: [docs/adr/0005-gorev-katmani-fsm.md, docs/05_guvenlik.md]
+    goal: "Kurtarmada agresif spin/geri gitme yerine bekle → yeniden planla → blocked_timeout aşılırsa olay yayınla."
+    deliverables: ["behavior_trees/navigate_pedestrian.xml", "gerekirse özel BT düğümü (WaitForPathClear)"]
+    acceptance:
+      - "Sim: yaya koridoru kapatınca araç bekler, açılınca devam eder"
+      - "Tıkanma blocked_timeout_s'i aşınca SafetyEvent/geri bildirim üretilir (F-07)"
+    tests: ["S4 sim senaryosu 3"]
+    learn: [Behavior Tree, BT.CPP, Nav2 BT navigator]
+    notes: ""
+
+  - id: T-043
+    title: "Saha modeli ve station_navigator (GoToStation)"
+    phase: P4
+    status: todo
+    depends_on: [T-005, T-003]
+    hardware: none
+    read_first: [src/bringup/kargo_config/sites/lab/site.yaml, contracts/topics.yaml]
+    goal: "İstasyon id'sini Nav2 hedefine çeviren GoToStation aksiyon sunucusu; keepout/speed maskeleri tanımlıysa filtreleri yükle."
+    deliverables: ["station_navigator düğümü", "saha yükleyici testleri", "keepout/speed filter launch (opsiyonel maskeler)"]
+    acceptance:
+      - "Sim: go_to_station dropoff_a başarılı; bilinmeyen istasyon temiz şekilde reddedilir"
+      - "Aksiyon iptali Nav2 hedefini iptal eder"
+    tests: ["pytest: site_loader_test", "launch_testing: station_navigator_test (sim)"]
+    learn: [ROS 2 aksiyonları, Nav2 costmap filtreleri]
+    notes: ""
+
+  - id: T-044
+    title: "Gerçek araçla lab navigasyonu"
+    phase: P4
+    status: todo
+    depends_on: [T-041, T-042, T-043, T-033]
+    hardware: vehicle
+    read_first: [tests/field/test_karti_sablonu.md, docs/05_guvenlik.md]
+    goal: "Gerçek araçta Nav2 ayarı ve saha testi."
+    deliverables: ["Test kartı (tests/field/)", "Ayarlanmış parametreler", "Her deneme için bag"]
+    acceptance:
+      - "base↔dropoff_a 10 denemenin ≥ 9'u müdahalesiz (M4)"
+      - "En yakın engel mesafesi ve ortalama hız kaydedildi"
+    tests: ["S7 saha testi"]
+    learn: [gerçek dünya ayarı, sim-gerçek farkı]
+    notes: ""
+
+  # ===================================================================== P5
+  - id: T-050
+    title: "kargo_compartment — hazne yöneticisi + keypad PIN sağlayıcısı"
+    phase: P5
+    status: todo
+    depends_on: [T-017, T-014]
+    hardware: bench
+    read_first: [docs/05_guvenlik.md, contracts/plugin_interfaces.yaml, contracts/topics.yaml]
+    goal: >-
+      compartment_manager (C++): kilit/kapak durum makinesi, güvenlik kilitleri (araç duruyor mu,
+      FSM uygun mu), beklenen kod doğrulama (sabit zamanlı karşılaştırma, deneme sınırı),
+      otomatik yeniden kilitleme, F-10. keypad_pin_provider (Python): tuşları PIN'e birleştirir.
+    deliverables:
+      - "compartment_manager (pluginlib ile LockBackend/LidSensorBackend yükler)"
+      - "RequestCompartmentOpen, SetExpectedCredential servisleri; /compartment/state"
+      - "keypad_pin_provider → /access/credential ('#' onay, '*' sil, zaman aşımı)"
+      - "keypad_injector (test/sim aracı)"
+    acceptance:
+      - "Araç hareket hâlindeyken açma isteği reddedilir (test)"
+      - "Yanlış kod 3 kez → lockout_s boyunca giriş reddi (test)"
+      - "Kapak sensörü yokken (AssumedClosed): kilitleme ve hareket izni yalnızca confirm_key (D) onayından sonra; onay gelmezse loading/pickup zaman aşımı işler"
+      - "Kapak sensörü varken: kapak kapanınca otomatik kilit; hareket hâlinde açılırsa STOP + SafetyEvent (F-10) — mock testleri şimdiden yazılır"
+      - "Kodlar loglarda düz metin görünmez"
+      - "safety-reviewer ONAY"
+    tests: ["gtest: compartment_fsm_test, credential_test", "pytest: pin_provider_test", "launch_testing: mock backend'lerle uçtan uca"]
+    learn: [durum makinesi, güvenli karşılaştırma, servis tasarımı]
+    notes: ""
+
+  - id: T-051
+    title: "kargo_mission — teslimat FSM ve ExecuteDelivery"
+    phase: P5
+    status: todo
+    depends_on: [T-043, T-050]
+    hardware: none
+    read_first: [docs/01_mimari.md, docs/adr/0005-gorev-katmani-fsm.md, docs/05_guvenlik.md, src/bringup/kargo_config/sites/lab/site.yaml]
+    goal: >-
+      Tablo tabanlı FSM (docs/01 §8), ExecuteDelivery aksiyon sunucusu (DeliveryStatus geri
+      bildirimi), GoToStation ve hazne servisleriyle orkestrasyon, saha zaman aşımları,
+      batarya politikası (F-08), görev kalıcılığı (yeniden başlamada güvenli sonlandırma).
+    deliverables:
+      - "kargo_mission/fsm.py (ROS'suz), mission_node.py (ince kabuk)"
+      - "Bildirim arayüzü stub'ı (log + /mission/status) — P8'de backend"
+    acceptance:
+      - "Her geçiş ve her zaman aşımı için pytest (ROS'suz)"
+      - "İptal her durumda güvenli sonuç verir (hazne kilitli, araç üsse veya FAULT)"
+      - "Yeniden başlatmada yarım görev FAULT'a düşer ve operatör onayı ister"
+    tests: ["pytest: test_fsm_transitions, test_timeouts, test_cancel, test_battery_policy"]
+    learn: [FSM tasarımı, aksiyon sunucusu, orkestrasyon]
+    notes: ""
+
+  - id: T-052
+    title: "Operatör arayüzü MVP — Foxglove yerleşimi + CLI"
+    phase: P5
+    status: todo
+    depends_on: [T-051, T-019]
+    hardware: none
+    read_first: [docs/adr/0006-dds-yerel-uzak-izleme-foxglove.md]
+    goal: "Operatörün yalnızca Foxglove + CLI ile görev verip izleyebilmesi."
+    deliverables:
+      - "tools/foxglove/kargo_layout.json (harita, robot, costmap, kamera küçük resmi, durumlar, görev)"
+      - "kargo CLI: deliver, status, cancel, estop, reset"
+      - "F-14 davranış notu"
+    acceptance:
+      - "Tam teslimat yalnızca CLI + Foxglove ile başlatılıp izlenebilir"
+      - "Wi-Fi kesilince görev güvenliyse devam eder, teleop devre dışı kalır (F-14)"
+    tests: ["Manuel doğrulama + launch_testing (CLI → aksiyon)"]
+    learn: [foxglove_bridge, operatör deneyimi]
+    notes: ""
+
+  - id: T-053
+    title: "Uçtan uca sim teslimat testi"
+    phase: P5
+    status: todo
+    depends_on: [T-051, T-041, T-042]
+    hardware: none
+    read_first: [docs/06_test_stratejisi.md]
+    goal: "Headless sim'de tam teslimat ve 'alıcı gelmedi' senaryolarının otomatik testi (keypad_injector ile)."
+    deliverables: ["kargo_sim/test/test_delivery_e2e.py"]
+    acceptance:
+      - "FSM durum dizisi beklenenle aynı; görev sonunda araç üste ve IDLE (M5 sim kısmı)"
+      - "Alıcı gelmedi senaryosunda paketle üsse dönüş"
+      - "< 10 dk, 3 ardışık koşuda kararlı"
+    tests: ["S4 senaryo 4"]
+    learn: [sistem seviyesi test]
+    notes: ""
+
+  - id: T-054
+    title: "MVP saha testi (lab)"
+    phase: P5
+    status: todo
+    depends_on: [T-053, T-044, T-052]
+    hardware: vehicle
+    read_first: [docs/00_vizyon_ve_senaryo.md, tests/field/test_karti_sablonu.md]
+    goal: "Gerçek araçla tam teslimat döngüsü, test kartıyla."
+    deliverables: ["Test kartı + bag'ler + bulgulardan açılan görevler"]
+    acceptance:
+      - "10 teslimatta ≥ 9 müdahalesiz başarı (M5)"
+    tests: ["S7"]
+    learn: [saha operasyonu, hata analizi]
+    notes: ""
+
+  # ===================================================================== P6
+  - id: T-060
+    title: "Performans temel ölçümü ve araçları"
+    phase: P6
+    status: todo
+    depends_on: [T-044]
+    hardware: jetson
+    read_first: [docs/03_hesaplama_haritasi.md, src/bringup/kargo_config/params/budgets.yaml, .claude/skills/perf-check/SKILL.md]
+    goal: "tegrastats → CSV kaydedici, ros2_tracing oturum script'i, bütçe karşılaştırıcı; navigation_idle ve navigation_moving ölçümleri."
+    deliverables: ["tools/perf/ (logger, trace launch, budget_check.py, rapor şablonu)", "tests/perf/ raporları", "budgets.yaml gerçekçi değerler"]
+    acceptance:
+      - "İki senaryo için rapor; her bütçe satırı ölçülmüş"
+      - "CPU çekirdek planı (docs/03 §4) ölçüme göre güncellendi veya teyit edildi"
+    tests: ["/perf-check"]
+    learn: [profilleme, gecikme zinciri, tegrastats]
+    notes: ""
+
+  - id: T-061
+    title: "Derinlik hattı optimizasyonu ve negatif engel algılama"
+    phase: P6
+    status: todo
+    depends_on: [T-060]
+    hardware: jetson
+    read_first: [src/perception/CLAUDE.md, docs/03_hesaplama_haritasi.md]
+    goal: >-
+      RealSense ayarları (çözünürlük/FPS, minimum host filtre), seyreltilmiş nokta bulutu
+      (composable, intra-process; CUDA varsa GPU yolu) → /sensors/depth/points; aşağı eğik
+      derinlikle merdiven/kaldırım kenarı (negatif engel) tespiti → costmap.
+    deliverables: ["kargo_perception: depth_decimator (CPU + CUDA backend)", "negative_obstacle düğümü", "CPU vs GPU karşılaştırma raporu"]
+    acceptance:
+      - "depth_to_costmap gecikmesi bütçe içinde"
+      - "Masa kenarı/basamak testinde düşme kenarı costmap'te işaretlenir (bench)"
+      - "Temel ölçüme göre CPU kullanımı düştü (rapor)"
+    tests: ["gtest: decimator_test", "S5 replay", "Bench"]
+    learn: [nokta bulutu işleme, CUDA çekirdeği, intra-process, negatif engel]
+    notes: ""
+
+  - id: T-062
+    title: "DetectorBackend + TensorRT tespit (asenkron)"
+    phase: P6
+    status: todo
+    depends_on: [T-060]
+    hardware: jetson
+    read_first: [src/perception/CLAUDE.md, contracts/plugin_interfaces.yaml, docs/03_hesaplama_haritasi.md]
+    goal: >-
+      DetectorBackend arayüzü, MockDetector, TensorRtGpuDetector (hedefte ONNX→engine, FP16),
+      VIC/NITROS ile ön işleme, derinlikle 3D konum → /perception/detections (base_link).
+      Model lisansı ADR ile seçilir.
+    deliverables: ["Backend arayüzü + eklentiler", "tools/models/build_engine.sh", "ADR: tespit modeli ve lisansı"]
+    acceptance:
+      - "Orin Nano'da navigasyon çalışırken ≥ 10 Hz; çıkarım p95 bütçe içinde; GPU bütçe içinde"
+      - "Tespit süreci öldürülünce sistem DEGRADED'a geçer, navigasyon geometrik algılamayla sürer (F-15)"
+      - "KARGO_WITH_CUDA=OFF ile paket derlenir, mock ile testler geçer"
+    tests: ["gtest: backend_contract_test (mock)", "Jetson performans ölçümü", "launch_testing: F-15"]
+    learn: [TensorRT, FP16/INT8, asenkron çıkarım, NITROS, model lisansları]
+    notes: ""
+
+  - id: T-063
+    title: "Anlamsal hız sınırlama (kişi yakınında yavaşla)"
+    phase: P6
+    status: todo
+    depends_on: [T-062, T-014]
+    hardware: none
+    read_first: [docs/05_guvenlik.md, src/safety/CLAUDE.md]
+    goal: "semantic_speed: kişi R mesafe içindeyse SpeedLimitRequest (geçerlilik 1 s); arbiter uygular. Yalnızca öneri, durdurma değil."
+    deliverables: ["semantic_speed düğümü", "sim senaryosu: yaya + mock detector"]
+    acceptance:
+      - "Kişi 2 m içindeyken hız ≤ 0.3 m/s, uzaklaşınca normale döner"
+      - "Tespit akışı kesilince öneri süresi dolar, sistem takılı kalmaz"
+    tests: ["S4 sim senaryosu", "gtest: semantic_speed_logic_test"]
+    learn: [AI çıktısını güvenli şekilde sisteme bağlamak]
+    notes: ""
+
+  - id: T-064
+    title: "(Opsiyonel) Isaac ROS 4.6 değerlendirmesi — cuVSLAM, nvblox"
+    phase: P6
+    status: todo
+    depends_on: [T-060]
+    hardware: jetson
+    read_first: [docs/adr/0001-platform-jetpack72-jazzy.md, docs/03_hesaplama_haritasi.md]
+    goal: >-
+      JetPack 7.2.1 üzerinde izole ortamda Isaac ROS 4.6 kurulumunu doğrula; D435i IR stereo
+      (emitter kapalı/aralıklı) + IMU ile cuVSLAM görsel odometrisini EKF'ye ek kaynak olarak
+      dene; nvblox'u costmap kaynağı olarak dene; CPU yoluyla kıyasla.
+    deliverables: ["Değerlendirme raporu", "ADR: benimse/benimseme"]
+    acceptance:
+      - "Rapor: doğruluk, GPU/CPU yükü, bellek, kurulum karmaşıklığı; net karar"
+    tests: ["S5 replay + perf ölçümü"]
+    learn: [görsel odometri, GPU hızlandırmalı ROS paketleri]
+    notes: ""
+
+  # ===================================================================== P7
+  - id: T-070
+    title: "Kara kutu kaydı"
+    phase: P7
+    status: todo
+    depends_on: [T-018]
+    hardware: jetson
+    read_first: [docs/05_guvenlik.md, docs/01_mimari.md]
+    goal: >-
+      Sürekli düşük hacimli kayıt (durumlar, olaylar, odom, tf, scan, cmd) + SafetyEvent'te olay
+      öncesi/sonrası penceresini MCAP'e yazan mekanizma (Jazzy rosbag2 snapshot özelliği uygunsa
+      onunla, değilse kendi halka tamponu). Saklama politikası.
+    deliverables: ["blackbox_recorder", "kayıt politikası dokümanı"]
+    acceptance:
+      - "SafetyEvent tetiklenince -30 s..+10 s aralığını kapsayan MCAP oluşur"
+      - "Disk kotası aşılmaz (en eski silinir)"
+    tests: ["launch_testing: sahte olayla tetikleme"]
+    learn: [rosbag2, MCAP, olay analizi]
+    notes: ""
+
+  - id: T-071
+    title: "Failsafe test seti — hata matrisinin tam kapsamı"
+    phase: P7
+    status: todo
+    depends_on: [T-053, T-070]
+    hardware: bench
+    read_first: [docs/05_guvenlik.md, docs/06_test_stratejisi.md]
+    goal: "docs/05 §4'teki her satırın testini tamamla/otomatikleştir; F-05 ve F-12 için bench prosedürleri."
+    deliverables: ["Test referanslarıyla doldurulmuş hata matrisi", "Kapsam raporu"]
+    acceptance:
+      - "Matris %100 kapsandı, tüm testler yeşil"
+    tests: ["S2/S4/S6 karışık"]
+    learn: [güvenlik doğrulaması]
+    notes: ""
+
+  - id: T-072
+    title: "Otomatik başlatma ve operasyon"
+    phase: P7
+    status: todo
+    depends_on: [T-019]
+    hardware: jetson
+    read_first: [docs/09_gelistirme_ortami.md]
+    goal: "systemd servisi (profil/saha /etc/kargo/env'den), zarif kapanış, log döndürme, sağlık kontrol script'i."
+    deliverables: ["tools/systemd/kargo.service", "tools/healthcheck.sh"]
+    acceptance:
+      - "Güç verildikten < 90 s sonra sistem IDLE"
+      - "systemctl stop → motorlara sıfır, kilit durumu korunur, hata yok"
+    tests: ["Bench prosedürü"]
+    learn: [systemd, operasyonel sağlamlık]
+    notes: ""
+
+  - id: T-073
+    title: "Dokümantasyon geçişi ve anlatım materyali"
+    phase: P7
+    status: todo
+    depends_on: [T-054]
+    hardware: none
+    read_first: [README.md, docs/01_mimari.md]
+    goal: "Dokümanları gerçeğe eşitle; tek sayfalık sunum özeti; yeni ekip üyesi için başlangıç listesi."
+    deliverables: ["docs/sunum_ozeti.md", "docs/yeni_uye_baslangic.md", "güncel mimari şeması"]
+    acceptance:
+      - "Yeni bir kişi (veya temiz bir Claude oturumu) yalnızca README'yi izleyerek sim'de teslimat koşturabilir"
+    tests: ["Temiz ortam denemesi"]
+    learn: [teknik iletişim]
+    notes: ""
+
+  # ===================================================================== P8 (gelecek)
+  - id: T-080
+    title: "kargo_link protokol v1 — şema, üretici, golden testler"
+    phase: P8
+    status: future
+    depends_on: [T-004]
+    hardware: none
+    read_first: [docs/adr/0008-jetson-mcu-protokolu-kargo-link.md, firmware/CLAUDE.md, docs/02_donanim.md]
+    goal: "YAML şemadan C (MCU) ve C++ (Jetson) kod üretimi; COBS + CRC16 + sıra no + sürüm; heartbeat ve zaman senkronu mesajları."
+    deliverables: ["protocol/kargo_link/schema.yaml", "üretici script", "kargo_link paketi (codec + ITransport)"]
+    acceptance: ["Aynı golden vector'ler C ve C++ tarafında geçer"]
+    tests: ["gtest + host'ta derlenen C testleri"]
+    learn: [protokol tasarımı, COBS, CRC, kod üretimi]
+    notes: ""
+
+  - id: T-081
+    title: "ECU-lite — Nucleo ile ECU taklidi"
+    phase: P8
+    status: future
+    depends_on: [T-080, T-050]
+    hardware: bench
+    read_first: [firmware/CLAUDE.md, docs/adr/0008-jetson-mcu-protokolu-kargo-link.md]
+    goal: "Hazır bir STM32 Nucleo üzerinde keypad, kilit, kapak sensörü, E-stop algılama ve heartbeat watchdog; USB-CDC ile kargo_link; profil dev_proto_v1."
+    deliverables: ["firmware/ecu_lite (CubeMX + CMake)", "kargo_link_bridge", "profiles/dev_proto_v1.yaml"]
+    acceptance: ["Profil değişimiyle keypad/kilit Jetson GPIO'dan ECU-lite'a taşınır; ROS tarafında başka değişiklik yok", "Jetson heartbeat'i kesilince MCU güvenli duruma geçer"]
+    tests: ["Bench"]
+    learn: [MCU–Linux entegrasyonu, watchdog]
+    notes: ""
+
+  - id: T-082
+    title: "CanFdMotorSystem — kendi BLDC sürücüleriyle"
+    phase: P8
+    status: future
+    depends_on: [T-011, T-080]
+    hardware: bench
+    read_first: [src/platform/CLAUDE.md, contracts/plugin_interfaces.yaml]
+    goal: "SocketCAN (CAN-FD) üzerinden 4 sürücü; protokol sürücü firmware'iyle ortak tanım; aynı diff_drive_controller."
+    deliverables: ["CanFdMotorSystem eklentisi", "CAN-FD mesaj tanımı (sürücü reposuyla ortak)"]
+    acceptance: ["Profil değişimiyle hoverboard → CAN-FD; üst katmanlarda değişiklik yok"]
+    tests: ["gtest (vcan ile)", "Bench"]
+    learn: [SocketCAN, CAN-FD, çoklu düğüm senkronu]
+    notes: ""
+
+  - id: T-083
+    title: "RTK GNSS + global EKF + dış mekân bölgesi"
+    phase: P8
+    status: future
+    depends_on: [T-030]
+    hardware: vehicle
+    read_first: [docs/01_mimari.md, src/bringup/kargo_config/sites/marmara_maltepe/site.yaml]
+    goal: "GNSS sürücüsü, NTRIP, navsat_transform, global EKF (map→odom), dış mekân rota grafiği."
+    deliverables: ["ekf_global.yaml, navsat config", "rota grafiği ve takip"]
+    acceptance: ["Açık alanda belirlenen rotada ≤ 30 cm sapma"]
+    tests: ["Saha"]
+    learn: [GNSS, RTK, koordinat dönüşümleri (UTM)]
+    notes: ""
+
+  - id: T-084
+    title: "Bölge yöneticisi — bina içi ↔ dış mekân geçişi"
+    phase: P8
+    status: future
+    depends_on: [T-083, T-032]
+    hardware: vehicle
+    read_first: [src/bringup/kargo_config/sites/marmara_maltepe/site.yaml]
+    goal: "Portal noktalarında lokalizasyon kaynağı ve harita değişimi; ADR."
+    deliverables: ["zone_manager", "ADR"]
+    acceptance: ["Dış mekândan T2 girişine ve geri kesintisiz görev"]
+    tests: ["Sim + saha"]
+    learn: [çoklu harita yönetimi]
+    notes: ""
+
+  - id: T-085
+    title: "Dış mekân algılama donanımı seçimi ve entegrasyonu"
+    phase: P8
+    status: future
+    depends_on: [T-061]
+    hardware: vehicle
+    read_first: [docs/02_donanim.md]
+    goal: "Q-11 kararı (güneş ışığına dayanıklı lidar ve/veya kamera); ADR; /new-driver ile entegrasyon."
+    deliverables: ["ADR", "yeni sürücü + profil"]
+    acceptance: ["Güneş altında sözleşme topic'leri kararlı"]
+    tests: ["Saha"]
+    learn: [sensör seçimi]
+    notes: ""
+
+  - id: T-086
+    title: "Backend / filo bağlantısı, bildirimler, QR akışı"
+    phase: P8
+    status: future
+    depends_on: [T-051]
+    hardware: none
+    read_first: [docs/00_vizyon_ve_senaryo.md, docs/02_donanim.md]
+    goal: "Q-10 ve Q-12 kararları; kargo_connectivity; görev oluşturma, bildirim, QR token doğrulama."
+    deliverables: ["ADR'ler", "kargo_connectivity", "qr_reader / remote_token sağlayıcıları"]
+    acceptance: ["Uygulamadan oluşturulan görev araçta yürütülür, alıcı bildirim alır"]
+    tests: ["Entegrasyon testleri"]
+    learn: [araç–bulut mimarisi, güvenli token]
+    notes: ""
+
+  - id: T-087
+    title: "Ekran HMI"
+    phase: P8
+    status: future
+    depends_on: [T-086]
+    hardware: bench
+    read_first: [docs/02_donanim.md]
+    goal: "Durum, QR gösterimi, yönlendirme ekranları; teknoloji ADR'si (Qt/QML veya web kiosk)."
+    deliverables: ["ADR", "HMI uygulaması"]
+    acceptance: ["Kurye ve alıcı akışı ekrandan yürütülebilir"]
+    tests: ["Kullanılabilirlik denemesi"]
+    learn: [gömülü UI]
+    notes: ""
+
+  - id: T-088
+    title: "Orin NX geçişi — DLA, NVENC, bütçeler"
+    phase: P8
+    status: future
+    depends_on: [T-062]
+    hardware: jetson
+    read_first: [docs/03_hesaplama_haritasi.md]
+    goal: "Profil compute güncellemesi; TensorRtDlaDetector; NVENC video; bütçelerin yeniden ölçümü."
+    deliverables: ["DLA engine üretimi", "NVENC hattı", "güncel budgets.yaml"]
+    acceptance: ["Kod değişikliği yalnızca yeni backend eklentileriyle sınırlı; GPU yükü Nano'ya göre belirgin düşük"]
+    tests: ["/perf-check"]
+    learn: [DLA, heterojen hesaplama]
+    notes: ""
