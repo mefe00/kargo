@@ -1,6 +1,7 @@
 # 0001 · Platform: Ubuntu 24.04 + JetPack 7.2.x + ROS 2 Jazzy
 
-- **Durum:** Kabul edildi
+- **Durum:** Kabul edildi. Laptop kısmı ("laptopta Jazzy devcontainer") [0009](0009-gelistirme-jetsonda-laptop-foxglove.md)
+  ile değişti: geliştirme Jetson'da, laptop yalnızca Foxglove.
 - **Tarih:** 2026-11-19
 - **İlgili görevler:** T-002
 
