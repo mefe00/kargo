@@ -81,7 +81,7 @@ geçerken ROS tarafında yalnızca `ITransport` implementasyonu değişir.
 | ID | Soru | Etkilediği | Durum |
 |---|---|---|---|
 | Q-01 | Jetson Orin Nano 4GB mı 8GB mı, "Super" devkit mi? Depolama NVMe mi microSD mi? | Bellek bütçesi, güç modu, model boyutu | ✔ 8GB + Super devkit; depolama NVMe 256 GB (kök dosya sistemi NVMe'de, T-002'de doğrulandı) |
-| Q-02 | RPLIDAR A1M8 revizyonu (R4 ve öncesi: 6 m, R5+: 12 m)? | Costmap/AMCL menzil parametreleri | Açık |
+| Q-02 | RPLIDAR A1M8 revizyonu (R4 ve öncesi: 6 m, R5+: 12 m)? | Costmap/AMCL menzil parametreleri | Açık. Cihazdan okunan: model 0x18 (A1M8), firmware 1.29, hardware_rev 7 (iç sürüm; etiketteki R numarası değil) → alttaki etiket okunacak |
 | Q-03 | Hoverboard kartlarındaki firmware ve derleme ayarları? Kartlar ön/arka mı, sol/sağ mı bağlı? | `kargo_hardware` codec ve teker eşlemesi | ✔ IKA Tank v7 (EFeru FOC tabanlı); ayarlar ve protokol kaynak koddan belgelendi. v7 henüz yüklenmedi → T-010a. Kart yerleşimi ve yönler: T-010 |
 | Q-04 | Fiziksel E-stop var mı, neyi kesiyor? | Güvenlik, ilk sürüş izni | Eklenecek. Kesme noktası ve GPIO algılama hattı: açık |
 | Q-05 | Kapak nasıl kapanıyor (yay + kilit mandalı mı, motorlu mu)? Kapak sensörü eklenebilir mi? | Hazne durum makinesi | Ertelendi (en son iş); MVP'de D tuşu onayı |
@@ -93,3 +93,4 @@ geçerken ROS tarafında yalnızca `ITransport` implementasyonu değişir.
 | Q-11 | Nihai araçta lidar mı kamera mı (ikisi birden mi)? | Algılama mimarisi, maliyet | Açık |
 | Q-12 | Araç–backend haberleşmesi (Wi-Fi/LTE, protokol)? | `kargo_connectivity` (P8) | Ayrıca konuşulacak |
 | Q-13 | Jetson'da `nvidia-jetpack` meta-paketi kurulu değil; CUDA 13.2, cuDNN 9.20, TensorRT 10.16 ve VPI 4.1 kurulu. Meta-paketin getireceği eksikler (nsight-systems, nvidia-container, cuPVA, NVIDIA OpenCV) gerekli mi? | Algılama/GPU görevleri, profil ölçümü | Açık → T-016'da karar (T-002 kurmadı) |
+| Q-14 | RPLIDAR: motor dönerken Jetson→lidar komutları kayboluyor (motor kapalı 150/150, açık 8/44); lidar→Jetson veri akışı sağlam. Sebep besleme/toprak mı (USB kablosu, yardımcı güç girişi), kablo mu? | Lidar sürücüsü açılamıyor; güvenlik için lidar şart | Açık → T-016 öncesi donanımda çöz (2026-11-19 bulgusu, ayrıntı T-016 notes) |
