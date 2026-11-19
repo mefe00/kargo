@@ -6,12 +6,12 @@
 
 | Seviye | Ne test eder | Araç | Nerede koşar | Ne zaman |
 |---|---|---|---|---|
-| **S0 Statik** | Biçim, lint, tip | `ament_lint_auto` (clang-format, cpplint/clang-tidy, flake8/ruff, xmllint), `check_urdf`, YAML şema | Laptop, CI | Her commit |
-| **S1 Birim** | Saf mantık: codec, kinematik, arbiter, FSM geçişleri, profil doğrulayıcı | GoogleTest (C++), pytest (Python) | Laptop, CI | Her commit |
-| **S2 Bileşen** | Tek düğüm/küçük grup: topic çıkıyor mu, QoS/frame doğru mu, parametre hataları | `launch_testing` + mock donanım (`mock_components/GenericSystem`) | Laptop, CI | Her PR |
+| **S0 Statik** | Biçim, lint, tip | `ament_lint_auto` (clang-format, cpplint/clang-tidy, flake8/ruff, xmllint), `check_urdf`, YAML şema | Jetson, CI | Her commit |
+| **S1 Birim** | Saf mantık: codec, kinematik, arbiter, FSM geçişleri, profil doğrulayıcı | GoogleTest (C++), pytest (Python) | Jetson, CI | Her commit |
+| **S2 Bileşen** | Tek düğüm/küçük grup: topic çıkıyor mu, QoS/frame doğru mu, parametre hataları | `launch_testing` + mock donanım (`mock_components/GenericSystem`) | Jetson, CI | Her PR |
 | **S3 Sözleşme** | Çalışan sistem `contracts/` ile uyumlu mu (ad, tip, QoS, frekans, TF) | `contract_test` (T-019'da yazılır) | Sim, Jetson | Her PR (sim), haftalık (Jetson) |
-| **S4 Simülasyon senaryosu** | Uçtan uca davranış: A→B navigasyon, engel, teslimat döngüsü, failsafe senaryoları | Gazebo Harmonic + launch_testing | Laptop (CI'da opsiyonel, ağır) | Her faz sonu, ilgili PR'lar |
-| **S5 Kayıt tekrarı (replay)** | Algılama/lokalizasyon regresyonu gerçek veriyle | rosbag2/MCAP + metrik scriptleri | Laptop/Jetson | Algılama/lokalizasyon değişikliklerinde |
+| **S4 Simülasyon senaryosu** | Uçtan uca davranış: A→B navigasyon, engel, teslimat döngüsü, failsafe senaryoları | Gazebo Harmonic + launch_testing | Jetson, başsız gz (CI'da opsiyonel, ağır) | Her faz sonu, ilgili PR'lar |
+| **S5 Kayıt tekrarı (replay)** | Algılama/lokalizasyon regresyonu gerçek veriyle | rosbag2/MCAP + metrik scriptleri | Jetson | Algılama/lokalizasyon değişikliklerinde |
 | **S6 Tezgah (HIL)** | Gerçek donanım, tekerlekler havada | `tests/bench/` prosedürleri (`/bench-test`) | Jetson + araç | Donanım görevlerinde |
 | **S7 Saha** | Gerçek ortam, ölçülebilir kriterler | `tests/field/` test kartları | Araç | Kilometre taşlarında |
 | **Performans** | Gecikme, CPU/GPU, bellek, sıcaklık bütçeleri | tegrastats, ros2_tracing, Nsight (`/perf-check`) | Jetson | Algılama değişikliği, faz sonları |

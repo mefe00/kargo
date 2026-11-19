@@ -1,7 +1,7 @@
 # 09 · Geliştirme Ortamı
 
-İki makine var: **Jetson** (araç üstü, hedef) ve **laptop** (geliştirme, simülasyon).
-T-002 bu dokümandaki adımları script'lere (`tools/`) ve devcontainer'a dönüştürür.
+İki makine var: **Jetson** (araç üstü; aynı zamanda **geliştirme makinesi**) ve **laptop** (yalnızca
+Foxglove ile uzaktan izleme). Laptoptan Jetson'a SSH + tmux ile bağlanılır (ADR-0009, §4).
 
 ## 1. Jetson Orin Nano
 
@@ -95,14 +95,43 @@ Referans Jetson'da doğrulandı (T-002, 2026-11-19): `/etc/nvpmodel.conf` →
 `nvpmodel -q` → `MAXN_SUPER` (id 2). Yani JetPack 7.2.1'de Super modları listede, ek düzeltme
 gerekmedi. `setup_jetson.sh` her çalıştığında güç modunu ve listeyi yalnızca yazdırır, değiştirmez.
 
-## 2. Laptop (Ubuntu 26.04, AMD Radeon iGPU, NVIDIA GPU yok)
+## 2. Laptop (Ubuntu 26.04): yalnızca Foxglove (ADR-0009)
 
-- ROS 2 Jazzy'nin resmi paketleri Ubuntu 24.04 içindir → laptopta **devcontainer** kullanılır:
-  `osrf/ros:jazzy-desktop-full` tabanlı imaj + Nav2, ros2_control, Gazebo Harmonic, araçlar.
-- Gazebo/RViz GUI: container'a `/dev/dri` (AMD iGPU, Mesa) ve X11/Wayland soketi geçirilir.
-- **CUDA/TensorRT/Isaac ROS laptopta yok.** GPU kodu `KARGO_WITH_CUDA=OFF` ile derlenir, algılama
-  `mock`/`cpu` backend ile test edilir. GPU işleri yalnızca Jetson'da doğrulanır.
-- VS Code: "Dev Containers" eklentisi ile repo container içinde açılır.
+- Laptopta **ROS kurulmaz.** Derleme, test ve Claude Code Jetson'da çalışır (§4). Donanımsız ve
+  GPU'suz doğrulama (`KARGO_WITH_CUDA=OFF`, `mock`/`cpu` backend) CI'da (T-007) yapılır.
+- Foxglove: masaüstü uygulamasını kur (foxglove.dev/download, Linux `.deb`). Hesap istemeyen açık
+  kaynak alternatif: **Lichtblick** (Foxglove Studio çatalı, aynı WebSocket bağlantısı).
+- Bağlantı **SSH tüneliyle** (köprü kampüs ağına açılmaz):
+
+  ```bash
+  # laptop terminalinde; açık kaldığı sürece tünel çalışır
+  ssh -N -L 8766:127.0.0.1:8766 mefe@<jetson-ip>
+  ```
+
+  Foxglove → *Open connection* → *Foxglove WebSocket* → `ws://localhost:8766`.
+- Eski plan (laptop devcontainer, Gazebo/RViz GUI) ertelendi. Simülasyon gerektiğinde Jetson'da başsız
+  `gz sim -s` + Foxglove, ya da devcontainer yeni bir görevle geri gelir.
+
+### foxglove_bridge (Jetson)
+
+Kurulum: `ros-jazzy-foxglove-bridge` `tools/ros-packages.txt` içinde; `tools/setup_jetson.sh` kurar
+(doğrulanan sürüm 3.6.3). Başlatma (salt izleme, yalnızca localhost):
+
+```bash
+source tools/env.sh
+ros2 launch foxglove_bridge foxglove_bridge_launch.xml \
+    address:=127.0.0.1 port:=8766 capabilities:="[connectionGraph,assets]"
+```
+
+- `address:=127.0.0.1`: yalnızca Jetson'ın kendisi bağlanabilir; laptop SSH tüneliyle gelir.
+- `capabilities`: istemciden yayın (`clientPublish`), servis çağrısı ve parametre yazma **kapalı**.
+  Köprünün varsayılanı `0.0.0.0` + tüm yetkilerdir: kampüs ağında herkes araca komut gönderebilir,
+  **kullanma**. Teleop gibi yazma yetkileri T-052'de deadman ile açılır; PIN taşıyan topic'ler
+  `topic_whitelist` dışında kalır (docs/05 §5). Kalıcı launch/parametre dosyası T-052'de.
+- Port **8766**: bu Jetson'da 8765'i başka bir servis kullanıyor (`Teslimat-Robotu-main` projesinin
+  `vehicle_host` süreci, `0.0.0.0:8765`). Kontrol: `ss -ltn | grep 876`.
+- Doğrulandı (2026-11-19): log `Started server on 127.0.0.1:8766`; `ros2 param get /foxglove_bridge
+  capabilities` → `['connectionGraph', 'assets']`.
 
 ## 3. Ağ
 
@@ -119,18 +148,18 @@ gerekmedi. `setup_jetson.sh` her çalıştığında güç modunu ve listeyi yaln
   Kontrol: `printenv ROS_AUTOMATIC_DISCOVERY_RANGE` → `LOCALHOST`.
 - `env.sh`, `set -u` ile çalışan script'lerden de source edilebilir; ROS setup dosyaları tanımsız
   değişken kullandığı için `nounset` onları yüklerken geçici olarak kapatılır.
-- Uzaktan izleme: Jetson'da `foxglove_bridge` (WebSocket), laptopta Foxglove uygulaması.
-- Geliştirmede laptop RViz'i ile doğrudan DDS gerekirse geçici olarak `SUBNET` kullanılır;
+- Uzaktan izleme: Jetson'da `foxglove_bridge` (WebSocket), laptopta Foxglove; bağlantı SSH tüneliyle (§2).
+- Laptopta ROS olmadığı için DDS'i ağa açmaya gerek yok. İki ROS makinesi gerekirse geçici olarak `SUBNET`;
   kalıcı yapılandırma değildir.
 - RMW: Jazzy varsayılanı ile başla; keşif/Wi-Fi sorunlarında Cyclone DDS veya Zenoh ölçümle
   değerlendirilir (ADR gerekir).
 
 ## 4. Claude Code ile çalışma
 
-- **Donanımsız işler** (P0, P2, mantık/test yazımı): Claude Code'u laptopta, devcontainer'daki repo
-  üzerinde çalıştır.
-- **Donanım/GPU işleri** (P1, P3–P6 saha kısımları): Jetson'a SSH (ör. VS Code Remote-SSH) ile
-  bağlanıp Claude Code'u orada çalıştır veya laptopta yazıp Jetson'da derle/çalıştır.
+- **Tüm geliştirme Jetson'da** (ADR-0009): laptoptan SSH + tmux ile bağlan, Claude Code'u Jetson'da
+  çalıştır. Dosya düzenlemek için istersen VS Code Remote-SSH.
+- Claude Code Jetson'da **native** kurulu (`~/.local/bin/claude`, kendini günceller). npm ile `/usr`
+  altına kurma: klasör root'a ait olduğu için otomatik güncelleme "no write permission" ile başarısız olur.
 - Jetson'a SSH (ekransız çalışma, 2026-11-19'da kuruldu): `ssh mefe@<jetson-ip>` (IP: Jetson'da
   `hostname -I`). Kampüs Wi-Fi'si cihazların birbirini görmesini engelliyorsa: laptopu Jetson'ın
   **USB-C** portuna kabloyla bağla → Jetson'ın USB ağ arayüzü (`l4tbr0`) sabit `192.168.55.1`

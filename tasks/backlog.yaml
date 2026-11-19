@@ -2,7 +2,7 @@
 # KARGO — Görev Backlog'u (tek doğru kaynak)
 # Kullanım: Claude Code'da `/task T-xxx` veya `/task next`. Şema: tasks/README.md
 # Statü: todo | in_progress | review | blocked | done | future
-# hardware: none (laptop yeterli) | jetson | bench (araç takozda) | vehicle (zeminde)
+# hardware: none (donanım gerekmez; Jetson veya CI) | jetson | bench (araç takozda) | vehicle (zeminde)
 # =============================================================================
 schema_version: 1
 
@@ -61,7 +61,7 @@ tasks:
       - "T-002a ve T-002b done"
     tests: ["Alt görevlerde"]
     learn: [Docker devcontainer, rosdep, DDS keşfi, ROS_DOMAIN_ID]
-    notes: "Bölündü 2026-11-19: T-002a (Jetson) done, T-002b (laptop devcontainer) todo. Jetson'a bağlı görevler (T-010, T-015) T-002a'ya bağlandı."
+    notes: "Bölündü 2026-11-19: T-002a (Jetson) done, T-002b yeniden tanımlandı: laptop yalnızca Foxglove (ADR-0009). Jetson'a bağlı görevler (T-010, T-015) T-002a'ya bağlandı."
 
   - id: T-002a
     title: "Geliştirme ortamı — Jetson kurulum scripti ve ortam değişkenleri"
@@ -87,26 +87,25 @@ tasks:
     notes: "DONE 2026-11-19 (Jetson Orin Nano Super, native). Sistem: L4T R39.2.1 = JetPack 7.2.1 (nvidia-l4t-core 39.2.1), Ubuntu 24.04.5, kernel 6.8.12-tegra, NVMe 256 GB; nvidia-jetpack meta-paketi kurulu değil ama CUDA 13.2 / cuDNN 9.20 / TensorRT 10.16 / VPI 4.1 kurulu (Q-13, T-016). nvpmodel -q: MAXN_SUPER (id 2); /etc/nvpmodel.conf -> nvpmodel_p3767_0003_super.conf, modlar 15W(0) 25W(1) MAXN_SUPER(2), dosya varsayılanı 25W -> Super modları listede ve MAXN_SUPER seçili, düzeltme gerekmedi, güç modu değiştirilmedi. tools/setup_jetson.sh: 1. çalıştırma 5 change (ros2-apt-source 1.3.0, 872 paket / +2,1 GB, rosdep init+update, rosdep install ile ament_cmake_clang_format); 2. çalıştırma 'Summary: 0 change(s)', dpkg -l md5 önce/sonra aynı, --check exit 0; shellcheck temiz. Gruplar zaten tamamdı (gpio: /dev/gpiochip* root:gpio 0660, JetPack udev kuralı). talker/listener: demo_nodes_cpp talker -> demo_nodes_py listener, ROS_DOMAIN_ID=42 + LOCALHOST: 9 yayın / 7 alındı (listener 8 s). ros2 doctor: 5/5 geçti, rmw_fastrtps_cpp. T-001 native çapraz doğrulama: colcon build --symlink-install 5/5 uyarısız, colcon test 29 test / 0 hata (laptop Docker sonucuyla aynı). Bulgular: (1) Jazzy ros_environment, setup.bash source edilirken ROS_AUTOMATIC_DISCOVERY_RANGE boşsa SUBNET yapıyor -> env.sh değeri her zaman ayarlar, override yalnızca KARGO_DISCOVERY_RANGE / KARGO_ROS_DOMAIN_ID ile; (2) ROS setup.bash set -u altında kırılıyor -> env.sh nounset'i geçici kapatır; (3) nav2-bringup Gazebo çekiyor (20 paket, ~235 MB) -> headless operasyon imajında gözden geçir. Laptop yarısı için: .devcontainer Dockerfile tools/ros-packages.txt'i kurmalı (tek kaynak), ruff pip ile. pre-commit Jetson'da da git dışı .venv'de kurulu."
 
   - id: T-002b
-    title: "Geliştirme ortamı — laptop devcontainer (Jazzy + Gazebo Harmonic)"
+    title: "Geliştirme ortamı — laptop: yalnızca Foxglove (uzak izleme)"
     phase: P0
     status: todo
-    depends_on: [T-001]
-    hardware: none
-    read_first: [docs/09_gelistirme_ortami.md, docs/adr/0001-platform-jetpack72-jazzy.md, tools/ros-packages.txt, tools/env.sh]
+    depends_on: [T-002a]
+    hardware: jetson
+    read_first: [docs/09_gelistirme_ortami.md, docs/adr/0009-gelistirme-jetsonda-laptop-foxglove.md, docs/adr/0006-dds-yerel-uzak-izleme-foxglove.md]
     goal: >-
-      Laptopta (Ubuntu 26.04, NVIDIA GPU yok) Jazzy + Gazebo Harmonic devcontainer'ı; Jetson ile aynı
-      paket listesi (tools/ros-packages.txt) ve aynı ortam dosyası (tools/env.sh).
+      Laptopta ROS kurulmaz (ADR-0009); laptop yalnızca Foxglove ile, SSH tüneli üzerinden Jetson'daki
+      foxglove_bridge'e bağlanıp topic'leri izler. Köprü yalnızca localhost'ta ve salt izleme yetkisiyle çalışır.
     deliverables:
-      - ".devcontainer/devcontainer.json + Dockerfile (osrf/ros:jazzy-desktop-full tabanı; tools/ros-packages.txt kurulur; ros_gz; ruff ve pre-commit pip ile)"
-      - "Container'a /dev/dri (AMD iGPU) ve X11/Wayland geçişi"
-      - "docs/09 §2 güncellemesi (gerçek komutlar, karşılaşılan sorunlar)"
+      - "docs/09 §2: laptopta Foxglove kurulumu, SSH tüneli ve bağlantı adımları"
+      - "docs/09 §2: foxglove_bridge başlatma komutu (address 127.0.0.1, capabilities [connectionGraph, assets])"
     acceptance:
-      - "Laptop: container derlenir, içinde colcon build/test geçer, ros2 doctor kontrolleri geçer"
-      - "Laptop: gz sim GUI ile örnek bir dünya açılır, RViz2 açılır"
-      - "Container içinde source tools/env.sh sonrası ROS_DOMAIN_ID=42 ve ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
+      - "Laptoptaki Foxglove, SSH tüneliyle ws://localhost:8766'ya bağlanır ve Jetson'daki bir topic'i (ör. demo talker /chatter) canlı gösterir"
+      - "Köprü yalnızca 127.0.0.1'de dinler (ss -ltn) ve capabilities salt izlemedir (ros2 param get /foxglove_bridge capabilities)"
+      - "Laptopta ROS kurulumu gerekmez"
     tests: ["Manuel doğrulama adımları notes alanında"]
-    learn: [Docker devcontainer, X11/Wayland geçişi, Mesa ile iGPU hızlandırma]
-    notes: "T-002'den ayrıldı (2026-11-19). Not: ros2 doctor, apt deposu rosdistro indeksinin gerisindeyken 'has been updated to a new version' UserWarning'leri basar; bunlar kontrol hatası değildir (bkz. T-002a)."
+    learn: [WebSocket köprüsü, SSH tüneli (port yönlendirme), DDS keşfi ile köprü farkı]
+    notes: "Yeniden tanımlandı 2026-11-19 (ADR-0009; eski kapsam laptop devcontainer + gz/RViz GUI ertelendi, gerekirse yeni görev). Jetson tarafı doğrulandı: foxglove_bridge 3.6.3, 'Started server on 127.0.0.1:8766', capabilities ['connectionGraph', 'assets']. Port 8766: bu Jetson'da 8765'i Teslimat-Robotu-main projesinin vehicle_host süreci 0.0.0.0'da kullanıyor. Kalan: laptopta Foxglove kurulumu ve bağlantı (kullanıcı). Kalıcı launch/whitelist ve teleop yetkisi T-052'de."
 
   - id: T-003
     title: "kargo_interfaces — msg/srv/action tanımları"
@@ -200,7 +199,7 @@ tasks:
       - "RViz'de model doğru yönde (x ileri) ve tekerlek joint'leri hareket ettirilebilir"
     tests: ["pytest: xacro üretimi + check_urdf + frame adı karşılaştırması"]
     learn: [URDF/xacro, TF, robot_state_publisher, REP-103/105]
-    notes: ""
+    notes: "ADR-0009 (2026-11-19): geliştirme Jetson'da, laptopta yalnızca Foxglove; RViz/Gazebo GUI yok. Görselleştirme Foxglove'un 3D panelinde (/robot_description); RViz launch'ı ekransız Jetson'da çalışmaz, deliverable'ı planlarken gözden geçir."
 
   - id: T-007
     title: "CI — GitHub Actions ile derleme ve test"
@@ -440,7 +439,7 @@ tasks:
       - "D435i IMU /sensors/imu/data'da; eksenler REP-103'e uygun (araç dururken z ivmesi ≈ +9.8)"
     tests: ["Bench prosedürü", "contract_test (T-019 sonrası)"]
     learn: [sensör sürücüleri, remap, QoS uyumluluğu, statik TF, kamera optik çerçevesi]
-    notes: "Ön duman testi 2026-11-19 (T-002a sonrası, Jetson, apt: ros-jazzy-realsense2-camera 4.59.1 + librealsense2 2.59.1, ros-jazzy-rplidar-ros 2.1.0 / SDK 1.12). D435i: firmware 5.17.3.10; realsense2_camera 640x480x15 ile depth 13.4 Hz, color 14.3 Hz, IMU (unite_imu_method=2) 199 Hz -> sürücü zinciri JetPack 7.2'de çalışıyor. AÇIK: kamera iki farklı port ve iki kabloyla hâlâ USB 2.1 (480 Mbit/s) bağlanıyor; devkit'in 4 USB-A portu da USB 3 (dahili 10 Gbit/s hub boş) -> kablo. IMU kalibrasyonu yok ('IMU Calibration is not available'); 'HID set_power failed' (iio izni) -> T-015 udev kuralları. RPLIDAR: GET_INFO model 0x18 (A1M8), firmware 1.29, hardware_rev 7, health Good; legacy SCAN ~1900 nokta/s, ~6-7 tur/s, lidar->Jetson akışı kesintisiz. SORUN: Jetson->lidar komutları aralıklı kayboluyor (GET_HEALTH 5 Hz yanıt oranı motor kapalı 0/70, 150/150, 1/24; motor açık 37/98, 8/44, 11/32). Tekrar test: python3 tools/diag/rplidar_link_check.py <port>. rplidar_ros bağlanınca motoru başlatıp GET_INFO sorduğu için RESULT_OPERATION_TIMEOUT ile kapanıyor. DTR motor kontrolü doğru çalışıyor (kullanıcı gözledi). Şüphe: aralıklı temas veya motor akımıyla toprak/besleme kayması (lidar RX eşiği); kesinleşmedi. Güvenlik sensörü olarak kullanılmadan önce donanımda çözülmeli (Q-14)."
+    notes: "Ön duman testi 2026-11-19 (T-002a sonrası, Jetson, apt: ros-jazzy-realsense2-camera 4.59.1 + librealsense2 2.59.1, ros-jazzy-rplidar-ros 2.1.0 / SDK 1.12). D435i: firmware 5.17.3.10; realsense2_camera 640x480x15 ile depth 13.4 Hz, color 14.3 Hz, IMU (unite_imu_method=2) 199 Hz -> sürücü zinciri JetPack 7.2'de çalışıyor. AÇIK: kamera iki farklı port ve iki kabloyla hâlâ USB 2.1 (480 Mbit/s) bağlanıyor; devkit'in 4 USB-A portu da USB 3 (dahili 10 Gbit/s hub boş) -> kablo. IMU kalibrasyonu yok ('IMU Calibration is not available'); 'HID set_power failed' (iio izni) -> T-015 udev kuralları. RPLIDAR: GET_INFO model 0x18 (A1M8), firmware 1.29, hardware_rev 7, health Good; legacy SCAN ~1900 nokta/s, ~6-7 tur/s, lidar->Jetson akışı kesintisiz. SORUN: Jetson->lidar komutları aralıklı kayboluyor (GET_HEALTH 5 Hz yanıt oranı motor kapalı 0/70, 150/150, 1/24; motor açık 37/98, 8/44, 11/32). Tekrar test: python3 tools/diag/rplidar_link_check.py <port>. rplidar_ros bağlanınca motoru başlatıp GET_INFO sorduğu için RESULT_OPERATION_TIMEOUT ile kapanıyor. DTR motor kontrolü doğru çalışıyor (kullanıcı gözledi). Şüphe: aralıklı temas veya motor akımıyla toprak/besleme kayması (lidar RX eşiği); kesinleşmedi. Güvenlik sensörü olarak kullanılmadan önce donanımda çözülmeli (Q-14). ADR-0009 (2026-11-19): geliştirme Jetson'da, laptopta yalnızca Foxglove; RViz/Gazebo GUI yok. Kabul kriterindeki RViz doğrulaması Foxglove 3D paneliyle yapılabilir."
 
   - id: T-017
     title: "GPIO çevre birimleri — keypad, kilit, E-stop algılama, (ileride) kapak sensörü"
@@ -534,7 +533,7 @@ tasks:
       - "Laptopta gerçek zaman oranı (RTF) ölçüldü, notes'ta (hedef ≥ 0.8)"
     tests: ["contract_test (sim)"]
     learn: [Gazebo Harmonic, sim zamanı, dijital ikiz]
-    notes: ""
+    notes: "ADR-0009 (2026-11-19): geliştirme Jetson'da, laptopta yalnızca Foxglove; RViz/Gazebo GUI yok. Sim Jetson'da başsız (gz sim -s) + Foxglove ile çalışır ya da devcontainer yeni görevle geri gelir; 'laptopta çalışır' ve RTF kriterleri planlarken buna göre güncellenmeli."
 
   - id: T-021
     title: "Sim duman testi (headless, otomatik)"

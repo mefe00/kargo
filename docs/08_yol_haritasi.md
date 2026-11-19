@@ -12,7 +12,7 @@ P0 Temel ──► P1 Platform ──► P3 Lokalizasyon ──► P4 Navigasyon
 
 | Faz | Amaç | Çıkış kriteri (kilometre taşı) | Donanım |
 |---|---|---|---|
-| **P0 Temel** | Repo, geliştirme ortamı, çekirdek paketler, profil sistemi, URDF, CI | M0: Laptop'ta `colcon build && colcon test` yeşil; URDF RViz'de görünür; profil doğrulayıcı hatalı profili reddeder | Yok |
+| **P0 Temel** | Repo, geliştirme ortamı, çekirdek paketler, profil sistemi, URDF, CI | M0: Jetson'da ve CI'da `colcon build && colcon test` yeşil; URDF Foxglove'da görünür; profil doğrulayıcı hatalı profili reddeder | Yok |
 | **P1 Platform** | Motorlar, sensörler, güvenlik v0, teleop | M1: Araç teleop ile sürülür; arbiter ve firmware timeout testleri geçer; lidar+derinlik+IMU sözleşme topic'lerinde | Jetson + araç |
 | **P2 Simülasyon** | Dijital ikiz | M2: `profile:=sim` ile aynı launch çalışır, teleop ile sürülür | Yok |
 | **P3 Lokalizasyon** | EKF, haritalama, kayıtlı haritada konumlanma | M3: Laboratuvar haritası çıkarıldı; araç haritada ±10 cm / ±5° içinde konumlanıyor | Araç |
@@ -31,7 +31,7 @@ P0 Temel ──► P1 Platform ──► P3 Lokalizasyon ──► P4 Navigasyon
 
 ## Önerilen ilk hafta
 
-1. T-001, T-002 (ortam): T-002a Jetson kurulumu (Jetson'da), T-002b laptop devcontainer'ı.
+1. T-001, T-002 (ortam): T-002a Jetson kurulumu, T-002b laptopta yalnızca Foxglove (ADR-0009).
 2. Paralelde tezgahta: T-010a (v7'yi derle ve iki karta yükle) → T-010 (v7 protokolünü Python script ile doğrula).
 3. T-003, T-004, T-005 — çekirdek.
 4. E-stop ve kapak sensörü kararlarını ver (`docs/02_donanim.md` §2).

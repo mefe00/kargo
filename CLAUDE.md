@@ -55,6 +55,7 @@ belgeler `docs/hardware/` altında.
 2. `depends_on` içindeki görevler `done` değilse **dur** ve kullanıcıya söyle.
 3. Türkçe kısa plan sun (5–10 madde, hangi dosyalar değişecek). Kullanıcı onaylayınca uygula.
 4. Branch: `task/T-xxx-kisa-ad`. Küçük commit'ler, Conventional Commits (`feat(hardware): ...`).
+   Görev bitince branch'i `main`'e birleştir ve `main`'i push et; yarım kalan branch'ler de push edilir.
 5. Her kabul kriteri bir test **veya** yazılı bir doğrulama adımıyla kapanır.
 6. `colcon build` + `colcon test` + `colcon test-result --verbose` yeşil olmadan "bitti" deme.
 7. `backlog.yaml`'da `status` ve `notes` alanlarını güncelle.
@@ -74,7 +75,7 @@ ros2 launch kargo_bringup robot.launch.py profile:=sim site:=sim_campus mode:=na
 # mode: bench | teleop | mapping | navigation | mission
 ```
 
-Ortam: Jetson'da native Jazzy; laptop'ta (Ubuntu 26.04, NVIDIA GPU yok) Jazzy **devcontainer** içinde.
+Ortam: geliştirme **Jetson'da** (native Jazzy; laptoptan SSH + tmux); laptopta yalnızca Foxglove (ADR-0009).
 Ayrıntı: `docs/09_gelistirme_ortami.md`.
 
 ## 7. Öğretici mod
