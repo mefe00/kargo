@@ -88,7 +88,7 @@ Standart mesaj varsa **onu kullan** (`sensor_msgs`, `nav_msgs`, `vision_msgs`, `
 | Tür | Ad | Amaç |
 |---|---|---|
 | msg | `SystemState` | Mod (BOOT, IDLE, MANUAL, AUTONOMOUS, DEGRADED, FAULT, ESTOP) + neden |
-| msg | `SafetyState` | Seviye (OK, SLOW, STOP, ESTOP), aktif hız sınırı, tetikleyen kaynaklar |
+| msg | `SafetyState` | Seviye (UNKNOWN = STOP sayılır, OK, SLOW, STOP, ESTOP), aktif hız sınırı, tetikleyen kaynaklar |
 | msg | `SafetyEvent` | Zaman, kaynak, tür, açıklama (kara kutu tetikleyicisi) |
 | msg | `SpeedLimitRequest` | Kaynak, önerilen sınır (m/s), geçerlilik süresi |
 | msg | `MotorState` / `MotorStateArray` | Teker başına hız, (varsa) akım, sıcaklık, hata bayrakları |
@@ -101,6 +101,24 @@ Standart mesaj varsa **onu kullan** (`sensor_msgs`, `nav_msgs`, `vision_msgs`, `
 | srv | `SetExpectedCredential` | Görev katmanının o anki geçerli kodu bildirmesi |
 | action | `GoToStation` | İstasyon id → Nav2 hedefi (istasyon çözümleme + bekleme davranışı) |
 | action | `ExecuteDelivery` | Uçtan uca teslimat: alış istasyonu, teslim istasyonu, kodlar, zaman aşımları |
+
+### Tanım kuralları (T-003; `kargo_interfaces/test/test_interfaces.py` otomatik denetler)
+
+- **Enum = `uint8` + sabit ve 0 her zaman `*_UNKNOWN` / ayarlanmamış.** Doldurulmamış bir mesaj
+  gerçek bir durumu ifade etmez. İstisnalar: bit alanları (0 = bayrak yok, ör. `MotorState.ERROR_*`)
+  ve `SystemState.MODE_BOOT = 0` (zaten "hazır değil, hareket yok").
+- **Güvenlik kararları izin listesiyle verilir:** hareket yalnızca `SafetyState.LEVEL_OK` ve
+  `LEVEL_SLOW`'da serbest; `LEVEL_UNKNOWN` dahil diğer her değer STOP sayılır (docs/05 §3).
+- Her alanın satır sonunda anlam ve birim yorumu: `[m/s]`, `[rad/s]`, `[A]`, `[degC]`, `[s]`.
+  Bilinmeyen sayısal değer `NaN`, "sınır yok" `+inf`. **Sınırlarda NaN en kısıtlayıcı değer sayılır**
+  (`isfinite` ile kontrol; `std::fmin(x, NaN)` x döndürür). Float alanlar rosidl'de NaN varsayılanı
+  alamaz; bu yüzden ölçüm geçerliliği ayrı bir alanla verilir (ör. `MotorState.feedback_valid`).
+- Zamanı anlamlı mesajlarda `std_msgs/Header` (stamp = ölçüm/olay anı; `frame_id` kullanılmıyorsa boş).
+- Kimlik kodları düz metin ya da hash olabilir (`hashed` bayrağı); loglara asla düz yazılmaz.
+  Hash şeması T-050'de seçilir.
+- `SpeedLimitRequest` yalnızca üst sınır koyar ve **aracı asla durduramaz** (arbiter tabana kırpar;
+  CLAUDE.md §3.4, docs/05 §3). Doldurulmamış istek (validity = 0) geçersizdir; erken iptal `+inf` ile.
+- Hazne servislerinin (`RequestCompartmentOpen`, `SetExpectedCredential`) nihai davranışı T-050'de.
 
 Değişiklik kuralları: alan **ekleme** geriye uyumludur ama tüm paketler yeniden derlenir; alan
 **silme/yeniden adlandırma** ADR gerektirir.

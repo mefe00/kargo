@@ -38,6 +38,8 @@ Geçiş tablosu T-014'te koda ve birim testlerine birebir aktarılır; tabloda o
 ### SafetyState (health_monitor çıktısı)
 
 `OK` → `SLOW` (hız sınırı aktif) → `STOP` (geçici dur, koşul düzelince devam) → `ESTOP` (mandallı).
+Ayrıca `UNKNOWN` (= 0): henüz değerlendirilmemiş ya da doldurulmamış mesaj; tüketiciler **STOP** sayar
+(T-003, docs/04 §5 tanım kuralları).
 
 ## 3. motion_arbiter şartnamesi
 
@@ -47,8 +49,16 @@ Girdi: `/cmd_vel/teleop`, `/cmd_vel/mission`, `/cmd_vel/nav` (TwistStamped), `/s
 1. Sabit frekansta (ör. 50 Hz) çalışır; girdi gelmese de çıkış üretir (gerekirse sıfır).
 2. Kaynak seçimi: SystemState=MANUAL → yalnızca teleop; AUTONOMOUS → mission > nav.
 3. Seçilen kaynağın son mesajı `cmd_timeout` (varsayılan 0.25 s) içinde değilse → sıfır.
-4. SafetyState ∈ {STOP, ESTOP} veya SystemState ∉ {MANUAL, AUTONOMOUS, DEGRADED} → sıfır.
+4. SafetyState ∉ {OK, SLOW} veya SystemState ∉ {MANUAL, AUTONOMOUS, DEGRADED} → sıfır. **İzin listesi:**
+   `UNKNOWN` dahil tanınmayan her değer durdurur (yasaklıları saymak yerine izinlileri say).
+   SafetyState veya SystemState **hiç alınmamışsa** ya da `header.stamp` yaşı `state_timeout`'u
+   aşıyorsa (veya damga gelecekteyse, F-16) da sıfır (F-20). `state_timeout` T-014'te parametre,
+   değeri TBD; `/system/state`'in sözleşmedeki asgari 1 Hz hızıyla birlikte değerlendirilir.
 5. Hız sınırı = min(profil limiti, saha bölge limiti, DEGRADED limiti, geçerli SpeedLimitRequest'ler).
+   **SpeedLimitRequest aracı asla durduramaz:** her istek bir tabana (> 0, T-014 parametresi, değer
+   TBD) kırpılır; durdurma SafetyState ve collision monitor'ün (geometrik sensörler) işidir.
+   Geçersiz istek (validity ≤ 0, stamp = 0) atılır ve sayılır; NaN/negatif sınır taban sayılır.
+   Sınırlarda NaN en kısıtlayıcı değerdir: `isfinite` ile açıkça kontrol et (`std::fmin` NaN'ı yok sayar).
 6. İvme sınırı (rampa) uygulanır; **durma** yönünde rampa daha diktir (fren önceliği).
 7. Her çevrimde heartbeat yayınlar (ileride ECU MCU izler).
 8. Döngü içinde dinamik bellek yok, istisna yok; tüm mantık saf fonksiyon olarak birim testli.
@@ -78,17 +88,26 @@ Her satır için test zorunlu (unit / launch_testing / sim / bench). `Test` süt
 | F-17 | Konfigürasyon hatası (eksik/yanlış profil) | Profil doğrulayıcı başlangıçta | Başlatmayı reddet, açık hata | Düzelt | T-005 |
 | F-18 | Teker sıkıştı / motor zorlanıyor (firmware'de bloke rotor hatası kapalı) | Komut ≠ 0, ölçülen hız ≈ 0 ve DC akım yüksek > 1 s; status motor hata kodu ≠ 0 | STOP + FAULT, olay kaydı | Operatör | T-018 |
 | F-19 | Motor kartı kendini kapattı (8 dk inaktivite, aşırı sıcaklık, düşük batarya) | Geri bildirim kesildi + son status/batarya/sıcaklık değerleri | FAULT, operatöre "kartları aç" bildirimi; görev kabul edilmez | Kart gücü + reset | T-018, T-010b |
+| F-20 | health_monitor veya system_state çöktü / durumu bayat (latched son değer kalır) | Arbiter: SafetyState/SystemState hiç gelmedi veya yaşı > `state_timeout` | Sıfır hız | Taze durum gelince | T-014 |
 
 ## 5. Hazne (compartment) kilitleri
 
 - Kilit **yalnızca** araç duruyorken (|v| < eşik, ≥ 1 s) ve FSM LOADING/UNLOADING durumundayken açılır.
-- Kapak açıkken SystemState AUTONOMOUS'a geçemez; hareket hâlinde kapak açılırsa F-10.
+- **İzin listesi:** AUTONOMOUS'a geçmek ve AUTONOMOUS'ta kalmak için kapak ∈ {CLOSED, ASSUMED_CLOSED},
+  kilit = LOCKED ve `/compartment/state` taze olmalı; aksi hâlde geçiş reddedilir veya STOP
+  (`UNKNOWN`/`FAULT` dahil). Haznesi olmayan profiller için açık bir `compartment.required` bayrağı
+  T-005/T-050'de tanımlanır. Hareket hâlinde kapak açılırsa F-10.
+- MVP'de `LOCK_LOCKED` ölçülmez, son aktüatör komutundan çıkarılır (geri bildirimsiz solenoid).
 - Kapak sensörü gelene kadar (MVP): "kapalı" bilgisi kurye/alıcının keypad'de **D** onayından gelir
   (`AssumedClosed` + `confirm_key`). Bu bir insan beyanıdır, sensör değildir → F-10 bu dönemde
   algılanamaz; kalan risk test kartlarında not edilir.
 - Solenoid: darbe süresi profilden, **maksimum açık kalma süresi** sürücüde zorlanır.
 - Yanlış kod: 3 hatalı denemeden sonra 60 s bekleme (kaba kuvvete karşı), olay kaydı.
-- Kodlar loglara düz metin yazılmaz.
+- Kodlar loglara düz metin yazılmaz. `/hmi/keypad/key` (PIN haneleri düz metin), `/access/credential`,
+  `/compartment/set_expected_credential` ve `/mission/execute_delivery` goal'leri kara kutu kaydının
+  (T-070) ve Foxglove beyaz listesinin dışında tutulur; `KeyEvent` loglanmaz.
+- Kısa bir PIN'in tuzsuz hash'i saniyeler içinde geri çözülür; `hashed` bayrağı ancak anahtarlı bir
+  şemayla (ör. HMAC + cihaz sırrı) gizlilik sağlar. Şema T-050'de seçilir.
 
 ## 6. Hız politikası
 

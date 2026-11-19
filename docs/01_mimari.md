@@ -104,7 +104,7 @@ kargo_mission (hassas yanaşma vb.) ──────────────�
         kargo_safety/motion_arbiter
           1) öncelik: teleop > mission > nav (aktif moda göre)
           2) tazelik: kaynağın son mesajı < cmd_timeout ise geçerli
-          3) durum kapısı: SystemState ∈ {AUTONOMOUS, MANUAL} ve SafetyState ≠ STOP/ESTOP
+          3) durum kapısı: SystemState ∈ {AUTONOMOUS, MANUAL} ve SafetyState ∈ {OK, SLOW}
           4) hız sınırı: min(profil, saha bölgesi, degraded, /safety/speed_limit önerileri)
           5) rampa: ivme sınırı
           6) heartbeat yayını (ileride MCU bu heartbeat'i izler)
