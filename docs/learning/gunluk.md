@@ -88,3 +88,16 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
   Diğerinde `ros2 topic echo --qos-reliability reliable /qos_demo std_msgs/msg/String` → hiçbir şey
   gelmez. Aynısını `--qos-reliability best_effort` ile dene → mesajlar gelir. Sebep: docs/04 §4'teki
   uyumluluk tablosu (BEST_EFFORT yayıncı + RELIABLE abone = bağlantı yok).
+
+## 2026-11-19 · T-002b — Laptop: yalnızca Foxglove (SSH tüneli + foxglove_bridge)
+- Kavram: **DDS keşfi vs WebSocket köprüsü.** DDS'te her düğüm ağdaki herkesi kendisi arar ve bulur;
+  CAN hattındaki gibi herkes herkesi duyar. Köprü ise tek bir bağlantıdır, istemci hangi topic'i
+  isterse yalnızca o gönderilir; iki ağ arasındaki bir gateway gibi. Jetson içi trafik yerel kalır.
+- Kavram: **SSH tüneli (port yönlendirme).** Laptopta `localhost:8766`'ya giden trafik, şifreli SSH
+  bağlantısının içinden Jetson'ın kendi `localhost:8766`'sına taşınır. Köprü dış ağa hiç açılmaz.
+- Neden bu yol: Köprünün varsayılanı "tüm ağa açık + istemci yayın yapabilir". Kampüs Wi-Fi'sinde bu,
+  herkesin araca komut gönderebilmesi demek. Aynı riskin canlı örneğini bulduk: eski bir servis motor
+  API'sini 0.0.0.0:8765'te açık tutuyordu. Alternatif: laptopta ROS + RViz (DDS'i ağa açmak gerekirdi).
+- Alıştırma: Foxglove açıkken laptoptaki tünel terminalinde `Ctrl+C` yap → Foxglove bağlantının
+  koptuğunu gösterir. Tüneli yeniden aç (`ssh -N -L 8766:127.0.0.1:8766 mefe@<jetson-ip>`) → veri geri
+  gelir. Bonus: Jetson'da `ss -tn state established '( sport = :8766 )'` ile açık bağlantıyı gör.

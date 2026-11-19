@@ -108,7 +108,18 @@ gerekmedi. `setup_jetson.sh` her çalıştığında güç modunu ve listeyi yaln
   ssh -N -L 8766:127.0.0.1:8766 mefe@<jetson-ip>
   ```
 
-  Foxglove → *Open connection* → *Foxglove WebSocket* → `ws://localhost:8766`.
+  Foxglove → *Open connection* → *Foxglove WebSocket* → adres kutusundaki varsayılan
+  `ws://localhost:8765`'i **`ws://localhost:8766`** yap → *Open*.
+- Pratik notlar (T-002b'de yaşandı):
+  - `.deb` kurulumu: `sudo apt install ./<dosya>.deb`, **dosyanın bulunduğu klasörde** (genelde
+    `~/İndirilenler`). Yolda `/` yoksa apt depo paketi arar; dosya o klasörde değilse "Komut satırında
+    desteklenmeyen bir dosya verildi" der. Yer bilinmiyorsa: `find ~ -name "foxglove*.deb"`.
+  - Panel eklemenin sürümden bağımsız yolu: bir panelin üst kenarındaki **⋮** menüsü → *Change panel*
+    → **Raw Messages** → topic kutusuna `/chatter`.
+  - Bağlantı Jetson'dan doğrulanabilir: köprü günlüğünde `Registered client` ve
+    `Created ROS subscription on <topic>` satırları; `ss -tn state established '( sport = :8766 )'`.
+- Doğrulandı (2026-11-19): laptoptaki Foxglove, SSH tüneliyle `/chatter`'ı canlı gösterdi
+  (`Hello World: 1071…`); laptopta ROS kurulmadı.
 - Eski plan (laptop devcontainer, Gazebo/RViz GUI) ertelendi. Simülasyon gerektiğinde Jetson'da başsız
   `gz sim -s` + Foxglove, ya da devcontainer yeni bir görevle geri gelir.
 

@@ -48,7 +48,7 @@ tasks:
   - id: T-002
     title: "Geliştirme ortamı — şemsiye görev (Jetson + laptop)"
     phase: P0
-    status: in_progress
+    status: done
     depends_on: [T-002a, T-002b]
     hardware: none
     read_first: [docs/09_gelistirme_ortami.md]
@@ -61,7 +61,7 @@ tasks:
       - "T-002a ve T-002b done"
     tests: ["Alt görevlerde"]
     learn: [Docker devcontainer, rosdep, DDS keşfi, ROS_DOMAIN_ID]
-    notes: "Bölündü 2026-11-19: T-002a (Jetson) done, T-002b yeniden tanımlandı: laptop yalnızca Foxglove (ADR-0009). Jetson'a bağlı görevler (T-010, T-015) T-002a'ya bağlandı."
+    notes: "DONE 2026-11-19: T-002a (Jetson kurulumu) ve T-002b (laptop: yalnızca Foxglove, ADR-0009) tamam. Jetson'a bağlı görevler (T-010, T-015) T-002a'ya bağlı."
 
   - id: T-002a
     title: "Geliştirme ortamı — Jetson kurulum scripti ve ortam değişkenleri"
@@ -89,7 +89,7 @@ tasks:
   - id: T-002b
     title: "Geliştirme ortamı — laptop: yalnızca Foxglove (uzak izleme)"
     phase: P0
-    status: todo
+    status: done
     depends_on: [T-002a]
     hardware: jetson
     read_first: [docs/09_gelistirme_ortami.md, docs/adr/0009-gelistirme-jetsonda-laptop-foxglove.md, docs/adr/0006-dds-yerel-uzak-izleme-foxglove.md]
@@ -105,7 +105,7 @@ tasks:
       - "Laptopta ROS kurulumu gerekmez"
     tests: ["Manuel doğrulama adımları notes alanında"]
     learn: [WebSocket köprüsü, SSH tüneli (port yönlendirme), DDS keşfi ile köprü farkı]
-    notes: "Yeniden tanımlandı 2026-11-19 (ADR-0009; eski kapsam laptop devcontainer + gz/RViz GUI ertelendi, gerekirse yeni görev). Jetson tarafı doğrulandı: foxglove_bridge 3.6.3, 'Started server on 127.0.0.1:8766', capabilities ['connectionGraph', 'assets']. Port 8766: bu Jetson'da 8765'i Teslimat-Robotu-main projesinin vehicle_host süreci 0.0.0.0'da kullanıyor. Kalan: laptopta Foxglove kurulumu ve bağlantı (kullanıcı). Kalıcı launch/whitelist ve teleop yetkisi T-052'de."
+    notes: "DONE 2026-11-19. Yeniden tanımlandı (ADR-0009; eski kapsam laptop devcontainer + gz/RViz GUI ertelendi, gerekirse yeni görev). Kabul: (1) laptoptaki Foxglove, SSH tüneliyle ws://localhost:8766'ya bağlandı ve demo talker /chatter'ı canlı gösterdi (kullanıcı: 'Hello World: 1071' artıyor); köprü günlüğü: 'Registered client 127.0.0.1:...', 'Created ROS subscription on /chatter (std_msgs/msg/String)'. (2) ss -ltn: yalnız 127.0.0.1:8766; ros2 param get /foxglove_bridge capabilities -> ['connectionGraph', 'assets']. (3) Laptopta ROS kurulmadı, yalnız Foxglove .deb. foxglove_bridge 3.6.3. Port 8766: 8765'i Teslimat-Robotu-main'in teslimat-vehicle.service'i (motor kontrolcüleri + ağ API'si, 0.0.0.0, açılışta etkin) kullanıyor; durdurma/devre dışı bırakma kullanıcıya bırakıldı (sudo systemctl disable --now teslimat-vehicle.service). Karşılaşılanlar docs/09 §2'de: apt yerel .deb için './' ve doğru klasör; panel ekleme için ⋮ -> Change panel; varsayılan URL 8765 -> 8766. Kalıcı launch/whitelist ve teleop yetkisi T-052'de."
 
   - id: T-003
     title: "kargo_interfaces — msg/srv/action tanımları"
