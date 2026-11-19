@@ -1,0 +1,16 @@
+# KARGO C++ format (docs/07 §4): Google based, 100 columns.
+# Same file is used by pre-commit (clang-format 18) and colcon test (ament_clang_format).
+---
+Language: Cpp
+BasedOnStyle: Google
+Standard: c++20
+ColumnLimit: 100
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReferenceAlignment: Left
+IncludeBlocks: Regroup
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+InsertBraces: true
+...

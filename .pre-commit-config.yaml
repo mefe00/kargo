@@ -1,0 +1,33 @@
+# KARGO pre-commit hooks. Install once: `pre-commit install`; check all: `pre-commit run --all-files`.
+# firmware/hoverboard_foc is vendored firmware source: never reformatted (firmware/CLAUDE.md).
+exclude: ^firmware/hoverboard_foc/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-xml
+      - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: [--maxkb=1024]   # bags, models, big maps stay out of git (CLAUDE.md §8)
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.12.0
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v18.1.8   # same major as Ubuntu 24.04 clang-format used by ament_clang_format
+    hooks:
+      - id: clang-format
+        types_or: [c++, c, cuda]
