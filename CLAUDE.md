@@ -45,27 +45,9 @@ Tam senaryo: `docs/00_vizyon_ve_senaryo.md`.
 
 ## 4. Repo haritası
 
-| Yol | Ne var |
-|---|---|
-| `docs/` | Mimari, donanım, hesaplama haritası, güvenlik, test, kurallar, yol haritası, ADR'ler |
-| `contracts/` | **Çekirdek sözleşmeler**: topics, TF ağacı, QoS profilleri, eklenti arayüzleri, paket haritası |
-| `tasks/backlog.yaml` | Tüm görevler (id, bağımlılık, kabul kriteri, test). Tek doğru kaynak |
-| `src/core/` | `kargo_interfaces` (msg/srv/action), `kargo_common` (QoS, watchdog, yardımcılar) |
-| `src/platform/` | `kargo_description` (URDF), `kargo_hardware` (ros2_control eklentileri) |
-| `src/drivers/` | Hareket dışı cihaz sürücüleri (keypad, kilit, kapak sensörü…) |
-| `src/estimation/` | `kargo_localization` (EKF, SLAM, AMCL yapılandırması) |
-| `src/perception/` | `kargo_perception` (derinlik işleme, tespit backend'leri, QR) |
-| `src/navigation/` | `kargo_navigation` (Nav2 parametreleri, BT XML, istasyon servisi) |
-| `src/safety/` | `kargo_safety` (motion_arbiter, health_monitor, system state) |
-| `src/mission/` | `kargo_mission` (teslimat FSM), `kargo_compartment` (hazne + kimlik doğrulama) |
-| `src/connectivity/` | (ileride) filo/backend bağlantısı, ekran HMI |
-| `src/bringup/` | `kargo_bringup` (launch), `kargo_config` (profiller, sahalar, parametreler) |
-| `src/sim/` | `kargo_sim` (Gazebo Harmonic dünyaları, sim köprüleri) |
-| `firmware/` | Hoverboard kartı firmware'i (`hoverboard_foc/`, IKA Tank v7) · (ileride) STM32 ECU — colcon dışı |
-| `docs/hardware/` | Donanıma özgü belgeler (ör. hoverboard protokolü + golden vector'ler) |
-| `tests/` | Sistem seviyesi: tezgah (bench) ve saha (field) test prosedürleri |
-
-Paket listesi ve sorumlulukları: `contracts/packages.yaml`.
+Klasörler `ls` ile görülür; paketler ve sorumlulukları `contracts/packages.yaml`'da. Görevlerin tek
+doğru kaynağı `tasks/backlog.yaml`. `firmware/` colcon dışıdır (`COLCON_IGNORE`); donanıma özgü
+belgeler `docs/hardware/` altında.
 
 ## 5. Görev akışı (her görevde aynı)
 
@@ -83,10 +65,8 @@ Paket listesi ve sorumlulukları: `contracts/packages.yaml`.
 ## 6. Komutlar
 
 ```bash
-source /opt/ros/jazzy/setup.bash
-colcon build --symlink-install --packages-up-to <pkg>
-source install/setup.bash
-colcon test --packages-select <pkg> && colcon test-result --verbose
+source tools/env.sh   # /opt/ros/jazzy/setup.bash DEĞİL: o tek başına DDS keşfini SUBNET'e açar (docs/09 §3).
+                      # env.sh = Jazzy + workspace overlay + ROS_DOMAIN_ID=42 + LOCALHOST; build sonrası tekrar source et.
 
 # Hedef çalıştırma arayüzü (T-019 ile oluşturulacak):
 ros2 launch kargo_bringup robot.launch.py profile:=dev_proto_v0 site:=lab mode:=navigation
