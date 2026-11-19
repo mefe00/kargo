@@ -11,6 +11,9 @@ profile:
   description: "Gazebo Harmonic simülasyonu — gerçek araçla aynı controller'lar ve sözleşmeler"
   status: active
 
+clock:
+  use_sim_time: true         # Gazebo /clock (GazeboSimSystem bunu zorunlu kılar)
+
 compute:
   module: x86_dev_laptop
   jetpack: none
