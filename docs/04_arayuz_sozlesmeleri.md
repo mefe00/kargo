@@ -59,7 +59,7 @@ Bu doküman o YAML dosyalarının nasıl okunacağını ve kurallarını anlatı
 | `command` | RELIABLE | VOLATILE | KEEP_LAST 1 | `/cmd_vel/*`, `/platform/cmd_vel` |
 | `state_latched` | RELIABLE | TRANSIENT_LOCAL | KEEP_LAST 1 | Durumlar (`/safety/state`, `/system/state`), harita, statik bilgi |
 | `events` | RELIABLE | VOLATILE | KEEP_LAST 50 | Tuş basımları, güvenlik olayları, kimlik girişleri |
-| `default` | RELIABLE | VOLATILE | KEEP_LAST 10 | Diğer |
+| `default_qos` | RELIABLE | VOLATILE | KEEP_LAST 10 | Diğer |
 
 **Uyumluluk tuzakları** (en sık yaşanan "topic var ama veri gelmiyor" nedeni):
 

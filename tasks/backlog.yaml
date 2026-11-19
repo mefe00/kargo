@@ -130,7 +130,7 @@ tasks:
   - id: T-004
     title: "kargo_common — QoS presetleri, TopicWatchdog, yardımcılar"
     phase: P0
-    status: todo
+    status: done
     depends_on: [T-003]
     hardware: none
     read_first: [contracts/qos_profiles.yaml, docs/07_kodlama_kurallari.md, docs/05_guvenlik.md]
@@ -148,7 +148,7 @@ tasks:
       - "Kütüphane ROS düğümü başlatmadan test edilebilir"
     tests: ["gtest: qos_test, topic_watchdog_test, units_test"]
     learn: [QoS politikaları, zamanı enjekte ederek test, header-only vs paylaşımlı kütüphane]
-    notes: ""
+    notes: "DONE 2026-11-19 (Jetson, branch task/T-004-common). Header-only; iki hedef: kargo_common_core (ROS'suz: topic_watchdog.hpp, units.hpp, param_validation.hpp) ve kargo_common (core + rclcpp: qos.hpp, topic_watchdog_ros.hpp); çekirdek testleri yalnız core'a bağlı -> ROS'suz derlendiği derleyiciyle kanıtlı. Python: kargo_common_py/qos.py (PRESETS). Testler: kargo_common 98 test 0 hata (topic_watchdog_test 19, param_validation_test 8, units_test 4, qos_test 2, topic_watchdog_ros_test 5 [5 kez tekrar kararlı], test_qos_py 8 + lint); tüm çalışma alanı 0 hata. cppcheck 2.13 ament tarafından varsayılan atlanıyor (10 skip); elle: başlıklarda sorun yok, testlerde yalnız gtest makrosu yanlış alarmı. Watchdog semantiği: kWaitingFirst (ilk mesaja kadar sağlıksız), ilk veri ve timeout sonrası recovery penceresi veriyle ölçülür (ilk-son mesaj, boşluk <= timeout), eşit boşluk OK, geri giden/negatif saat reset; karar için healthy(now) (önbellek değil). ROS sarmalayıcı: generic subscription, node saati, mutex; abonelik her zaman BEST_EFFORT+VOLATILE (latched eski örnek varış sayılmaz; mutasyon: ikisi birden kaldırılınca test kırılıyor, Fast DDS'te her biri tek başına yetiyor); sim saatinde /clock gelmeden varış yok; bilinmeyen tip veya aynı süreçte başka tipte aynı topic -> kurucu istisna atar (on_configure'da yakala). safety-reviewer: koşullu onay, blocker yok; düzeltilen: Ö1 healthy(now) tazelik, Ö2 require_in_range NaN/ters sınır fail-closed, Ö3 sim clock started kontrolü, Ö4 VOLATILE zorlaması, K1 negatif zaman, K2 age nullopt, K3 recovery veriyle, K10 docs/04 default_qos. Ertelenenler T-005/T-007/T-014/T-018 notes'ta. Mutasyon testleri: sim guard ve QoS override testleri gerçekten yakalıyor."
 
   - id: T-005
     title: "kargo_config — profil yükleyici ve doğrulayıcı"
@@ -175,7 +175,7 @@ tasks:
       - "extends birleştirme testleri (iç içe dict, liste ezme)"
     tests: ["pytest: test_load, test_extends, test_tbd_by_mode, test_capabilities, test_param_generation"]
     learn: [konfigürasyon yönetimi, şema doğrulama, launch'tan önce hata yakalama]
-    notes: ""
+    notes: "T-004 safety-reviewer'dan: (K5) watchdog timeout_s/recovery_s için üst sınır (aşırı büyük timeout watchdog'u fiilen kapatır) ve recovery_s zorunlu alan (profilde şu an yok, kodda 0 varsayılanı olmasın); (K6) güvenlik parametreleri varsayılansız tanımlansın veya doğrulayıcıda zorunlu olsun: declare_parameter(name, default) eksik profil değerini sessizce doldurur (F-17); (K9) donanım profillerinde use_sim_time=false zorunlu (donmuş /clock watchdog'u durdurur). Doğrulamada kargo_common::params kullanılabilir."
 
   - id: T-006
     title: "kargo_description — profil parametreli URDF ve TF"
@@ -216,7 +216,7 @@ tasks:
       - "Temiz bir PR'da CI yeşil; kasıtlı bozuk profil ile CI kırmızı"
     tests: ["CI'ın kendisi"]
     learn: [CI, sürekli doğrulama]
-    notes: ""
+    notes: "T-004'ten: ament_cppcheck, Ubuntu 24.04'teki cppcheck 2.13'ü yavaş saydığı için varsayılan atlıyor; statik analiz için CI'da clang-tidy (.clang-tidy hazır) çalıştırılmalı. Elle cppcheck: AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 ament_cppcheck include."
 
   # ===================================================================== P1
   - id: T-010a
@@ -398,7 +398,7 @@ tasks:
       - "safety-reviewer ONAY"
     tests: ["gtest: arbiter_core_test (her kural), state_machine_test (tüm geçişler + geçersizler)", "launch_testing: arbiter_node_test"]
     learn: [güvenlik tasarımı, default-deny, saf fonksiyon + ince düğüm deseni]
-    notes: "T-003 safety-reviewer'dan devredilen kararlar (başlamadan çöz): (S2) state_timeout parametresi (değer TBD) ve /system/state asgari 1 Hz hızı: değişimde hemen + periyodik daha hızlı yayın gerekiyorsa sözleşme değişir -> ADR; F-20 testleri (hiç gelmeyen/bayat/gelecek damgalı durum -> sıfır). (S3) ESTOP mandalının tek sahibi: öneri system_state (MODE_ESTOP) mandallı, health_monitor ESTOP'u neden sürdükçe yayınlar; REQUEST_RESET ham nedenlere bakar (estop_hw, eğim), SafetyState'e değil; kargo_mission'dan gelen RESET reddedilir (requester alanı istemcinin beyanı, yetki değil; gerekirse ayrı /system/reset servisi, ADR). (S4) DEGRADED: docs/01 §4 (teleop>mission>nav, kapı {AUTONOMOUS, MANUAL}) ile docs/05 §3 (DEGRADED dahil, kaynak seçimi tanımsız) çelişiyor. Seçenek a: mod ve sağlık ayrı eksen (SystemState'e bool degraded alanı); seçenek b: DEGRADED -> yalnız mission>nav, teleop asla; MANUAL'da kritik olmayan arıza -> MANUAL kalır + degraded limiti. Karar + docs/01 ile docs/05 hizalanır + test. (N1) speed_limit her seviyede min() ile; varsayılan 0.0 dur demek, health_monitor v0 +inf yazmalı; NaN/<0/SLOW'da sonsuz -> STOP; isfinite ile kontrol. (N2) Açısal hız da sınırlanmalı: w_cap = max_angular * v_cap / max_linear veya mesaja max_angular_speed alanı. SpeedLimitRequest tabanı (değer TBD) parametre. (N6) Arbiter callback'te yalnız level/speed_limit/stamp önceden ayrılmış belleğe kopyalanır (string dizileri değil). Testler: level ve mode için 0..255 taraması (yalnız izinliler hareket), SpeedLimitRequest validity<=0 / stamp=0 / gelecek damgası / NaN / taban altı / bilinmeyen kaynak, DEGRADED kaynak seçimi, RESET reddi ve RESET sonrası IDLE."
+    notes: "T-003 safety-reviewer'dan devredilen kararlar (başlamadan çöz): (S2) state_timeout parametresi (değer TBD) ve /system/state asgari 1 Hz hızı: değişimde hemen + periyodik daha hızlı yayın gerekiyorsa sözleşme değişir -> ADR; F-20 testleri (hiç gelmeyen/bayat/gelecek damgalı durum -> sıfır). (S3) ESTOP mandalının tek sahibi: öneri system_state (MODE_ESTOP) mandallı, health_monitor ESTOP'u neden sürdükçe yayınlar; REQUEST_RESET ham nedenlere bakar (estop_hw, eğim), SafetyState'e değil; kargo_mission'dan gelen RESET reddedilir (requester alanı istemcinin beyanı, yetki değil; gerekirse ayrı /system/reset servisi, ADR). (S4) DEGRADED: docs/01 §4 (teleop>mission>nav, kapı {AUTONOMOUS, MANUAL}) ile docs/05 §3 (DEGRADED dahil, kaynak seçimi tanımsız) çelişiyor. Seçenek a: mod ve sağlık ayrı eksen (SystemState'e bool degraded alanı); seçenek b: DEGRADED -> yalnız mission>nav, teleop asla; MANUAL'da kritik olmayan arıza -> MANUAL kalır + degraded limiti. Karar + docs/01 ile docs/05 hizalanır + test. (N1) speed_limit her seviyede min() ile; varsayılan 0.0 dur demek, health_monitor v0 +inf yazmalı; NaN/<0/SLOW'da sonsuz -> STOP; isfinite ile kontrol. (N2) Açısal hız da sınırlanmalı: w_cap = max_angular * v_cap / max_linear veya mesaja max_angular_speed alanı. SpeedLimitRequest tabanı (değer TBD) parametre. (N6) Arbiter callback'te yalnız level/speed_limit/stamp önceden ayrılmış belleğe kopyalanır (string dizileri değil). Testler: level ve mode için 0..255 taraması (yalnız izinliler hareket), SpeedLimitRequest validity<=0 / stamp=0 / gelecek damgası / NaN / taban altı / bilinmeyen kaynak, DEGRADED kaynak seçimi, RESET reddi ve RESET sonrası IDLE. T-004'ten: karar her zaman TopicWatchdog::healthy(now) / RosTopicWatchdog::healthy() ile (state() yalnız tanı içindir). kargo_common::qos::command() ve state_latched() arbiter girdi/çıktısı için hazır."
 
   - id: T-015
     title: "udev kuralları ve kalıcı cihaz isimleri"
@@ -487,7 +487,7 @@ tasks:
       - "Lidar kablosu çekilince araç ≤ 0.5 s içinde STOP'a geçer (bench)"
     tests: ["launch_testing: health_monitor_test", "Bench prosedürü"]
     learn: [diagnostics, watchdog tasarımı, durum birleştirme]
-    notes: "T-003 safety-reviewer'dan: (S5) dizi yayınlanmaya devam ederken tek kartın geri bildirimi kesilirse MotorState.feedback_valid=false olmalı ve F-03/F-19 tetiklenmeli (yalnız topic watchdog yetmez) -> test. (N7) /safety/estop_hw sessizliği (düğüm öldü) watchdog listesine eklenmeli (dev_proto_v0 watchdog listesinde yok)."
+    notes: "T-003 safety-reviewer'dan: (S5) dizi yayınlanmaya devam ederken tek kartın geri bildirimi kesilirse MotorState.feedback_valid=false olmalı ve F-03/F-19 tetiklenmeli (yalnız topic watchdog yetmez) -> test. (N7) /safety/estop_hw sessizliği (düğüm öldü) watchdog listesine eklenmeli (dev_proto_v0 watchdog listesinde yok). T-004'ten: (K4) tespit gecikmesi = timeout + update periyodu; kabul kriteri 'lidar çekilince <= 0.5 s içinde STOP' profildeki timeout_s: 0.5 ile sağlanamaz -> timeout düşür (ör. 0.35 s, 10-20 Hz update) ya da kriteri 'timeout + 1 periyot' yap. (K8) generic subscription her mesajı kopyalar: derinlik görüntüsü (~600 KB x 15 Hz) yerine aynı hızdaki camera_info izlenebilir; budgets.yaml ile ölç. (K5) profile recovery_s ekle. /safety/estop_hw (state_latched) izlenirken sarmalayıcı VOLATILE'e zorlar, eski latched örnek sayılmaz. Uçtan uca test: tespit gecikmesi ölçümü."
 
   - id: T-019
     title: "Bringup v0 — robot.launch.py (profil × saha × mod) ve contract_test"

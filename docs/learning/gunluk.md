@@ -69,3 +69,22 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
   `ros2 topic pub --once /demo_safety kargo_interfaces/msg/SafetyState "{}"` → `level: 0` (UNKNOWN) ve
   `speed_limit: 0.0` görürsün: boş mesaj "dur" demek. Sonra `"{level: 2, speed_limit: 0.3}"` ile SLOW gönder.
   Bonus: `ros2 interface show kargo_interfaces/action/GoToStation` ile goal/result/feedback bölümlerini incele.
+
+## 2026-11-19 · T-004 — kargo_common: QoS presetleri, TopicWatchdog, yardımcılar
+- Kavram: **QoS politikaları.** Reliability (kayıp kabul mü?), durability (geç bağlanan son mesajı
+  alır mı?), history/depth (kuyrukta kaç mesaj?). Gömülü benzetmesiyle: UART alma tamponunun boyutu
+  ve taşma politikası. İki taraf uyuşmazsa bağlantı hiç kurulmaz: hata yok, sadece sessizlik.
+- Kavram: **Zamanı enjekte ederek test.** Bekçi çekirdeği saati parametre olarak alır; testte "sahte
+  saat" ile 10 saniyelik senaryo mikrosaniyede, `sleep` olmadan ve her seferinde aynı sonuçla koşar.
+  Gömülü dünyada `HAL_GetTick()`'i test için taklit etmek gibi.
+- Kavram: **Header-only vs paylaşımlı kütüphane.** Header-only: kurulum basit, ABI derdi yok; bedeli
+  her kullanan dosyada yeniden derleme. Küçük kütüphane için header-only seçildi; ROS'suz çekirdek
+  ayrı bir CMake hedefi, böylece "ROS olmadan derlenir" iddiasını derleyici kanıtlıyor.
+- Neden bu yol: Güvenlik incelemesi asıl hatayı buldu: `healthy()` saate bakmadan son kaydedilen
+  cevabı veriyordu ("son baktığımda kapı kapalıydı"). Ders: güvenlik kararı her sorulduğunda güncel
+  zamanla hesaplanır. Testlerin işe yaradığını mutasyonla (kodu bilerek bozarak) doğruladık.
+- Alıştırma: İki terminal. Birinde
+  `ros2 topic pub -r 2 --qos-reliability best_effort /qos_demo std_msgs/msg/String "{data: hi}"`.
+  Diğerinde `ros2 topic echo --qos-reliability reliable /qos_demo std_msgs/msg/String` → hiçbir şey
+  gelmez. Aynısını `--qos-reliability best_effort` ile dene → mesajlar gelir. Sebep: docs/04 §4'teki
+  uyumluluk tablosu (BEST_EFFORT yayıncı + RELIABLE abone = bağlantı yok).
