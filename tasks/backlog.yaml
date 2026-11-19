@@ -48,7 +48,7 @@ tasks:
   - id: T-002
     title: "Geliştirme ortamı — laptop devcontainer + Jetson kurulum scripti"
     phase: P0
-    status: todo
+    status: in_progress
     depends_on: [T-001]
     hardware: jetson
     read_first: [docs/09_gelistirme_ortami.md, docs/adr/0001-platform-jetpack72-jazzy.md, docs/adr/0006-dds-yerel-uzak-izleme-foxglove.md]
@@ -69,7 +69,7 @@ tasks:
       - "Jetson (Super devkit): 15W, 25W ve MAXN_SUPER modları listede ve MAXN_SUPER seçilebiliyor; değilse kurulum yapılandırması düzeltilir ve notes'a yazılır"
     tests: ["Manuel doğrulama adımları notes alanında"]
     learn: [Docker devcontainer, rosdep, DDS keşfi, ROS_DOMAIN_ID]
-    notes: ""
+    notes: "IN_PROGRESS — Jetson yarısı DONE 2026-11-19 (Orin Nano Super, native); laptop devcontainer yarısı (.devcontainer/, gz sim + RViz GUI, ros2 doctor) laptop oturumunda yapılacak. Sistem: L4T R39.2.1 = JetPack 7.2.1 (nvidia-l4t-core 39.2.1), Ubuntu 24.04.5, kernel 6.8.12-tegra, NVMe 256 GB; nvidia-jetpack meta-paketi kurulu değil ama CUDA 13.2 / cuDNN 9.20 / TensorRT 10.16 / VPI 4.1 kurulu (Q-13, T-016). nvpmodel -q: MAXN_SUPER (id 2); /etc/nvpmodel.conf -> nvpmodel_p3767_0003_super.conf, modlar 15W(0) 25W(1) MAXN_SUPER(2), dosya varsayılanı 25W -> Super modları listede ve MAXN_SUPER seçili, düzeltme gerekmedi, güç modu değiştirilmedi. tools/setup_jetson.sh: 1. çalıştırma 5 change (ros2-apt-source 1.3.0, 872 paket / +2,1 GB, rosdep init+update, rosdep install ile ament_cmake_clang_format); 2. çalıştırma 'Summary: 0 change(s)', dpkg -l md5 önce/sonra aynı, --check exit 0; shellcheck temiz. Gruplar zaten tamamdı (gpio: /dev/gpiochip* root:gpio 0660, JetPack udev kuralı). talker/listener: demo_nodes_cpp talker -> demo_nodes_py listener, ROS_DOMAIN_ID=42 + LOCALHOST: 9 yayın / 7 alındı (listener 8 s). ros2 doctor: 5/5 geçti, rmw_fastrtps_cpp. T-001 native çapraz doğrulama: colcon build --symlink-install 5/5 uyarısız, colcon test 29 test / 0 hata (laptop Docker sonucuyla aynı). Bulgular: (1) Jazzy ros_environment, setup.bash source edilirken ROS_AUTOMATIC_DISCOVERY_RANGE boşsa SUBNET yapıyor -> env.sh değeri her zaman ayarlar, override yalnızca KARGO_DISCOVERY_RANGE / KARGO_ROS_DOMAIN_ID ile; (2) ROS setup.bash set -u altında kırılıyor -> env.sh nounset'i geçici kapatır; (3) nav2-bringup Gazebo çekiyor (20 paket, ~235 MB) -> headless operasyon imajında gözden geçir. Laptop yarısı için: .devcontainer Dockerfile tools/ros-packages.txt'i kurmalı (tek kaynak), ruff pip ile. pre-commit Jetson'da da git dışı .venv'de kurulu."
 
   - id: T-003
     title: "kargo_interfaces — msg/srv/action tanımları"
