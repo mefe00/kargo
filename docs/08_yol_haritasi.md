@@ -31,7 +31,7 @@ P0 Temel ──► P1 Platform ──► P3 Lokalizasyon ──► P4 Navigasyon
 
 ## Önerilen ilk hafta
 
-1. T-001, T-002 (ortam) — Claude Code ile laptop'ta.
+1. T-001, T-002 (ortam): T-002a Jetson kurulumu (Jetson'da), T-002b laptop devcontainer'ı.
 2. Paralelde tezgahta: T-010a (v7'yi derle ve iki karta yükle) → T-010 (v7 protokolünü Python script ile doğrula).
 3. T-003, T-004, T-005 — çekirdek.
 4. E-stop ve kapak sensörü kararlarını ver (`docs/02_donanim.md` §2).

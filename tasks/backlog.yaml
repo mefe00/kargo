@@ -46,30 +46,67 @@ tasks:
     notes: "DONE 2026-11-19 (laptop, geçici ros:jazzy-ros-base Docker imajı; gerçek devcontainer T-002). colcon list: 5 paket. colcon build --symlink-install: 5/5, build loglarında uyarı yok. colcon test: 29 test, 0 hata (xmllint, copyright, lint_cmake her pakette; flake8/pep257 kargo_common ve kargo_config'te). pre-commit run --all-files: temiz (pre-commit 4.7.0, repo içindeki git dışı .venv'de; hook kurulu). Kararlar: lisans Apache-2.0; kargo_config ament_python, diğerleri ament_cmake; ament uncrustify/cpplint yerine kök .clang-format ile ament_clang_format; ruff, ament_flake8 ile uyumlu (99 sütun, tek tırnak, kargo_* üçüncü parti sayılır) — prob dosyasıyla doğrulandı; .clang-tidy --verify-config temiz. Açık: kargo_interfaces'te rosidl_generate_interfaces T-003'e kaldı (boş listeyi reddediyor); clang_format/cppcheck testleri ilk C++ kaynağıyla (T-004) devreye girer; ruff Ubuntu 24.04 apt'de yok, devcontainer/CI'da pip ile kurulmalı (T-002/T-007)."
 
   - id: T-002
-    title: "Geliştirme ortamı — laptop devcontainer + Jetson kurulum scripti"
+    title: "Geliştirme ortamı — şemsiye görev (Jetson + laptop)"
     phase: P0
     status: in_progress
+    depends_on: [T-002a, T-002b]
+    hardware: none
+    read_first: [docs/09_gelistirme_ortami.md]
+    goal: >-
+      Jetson'da ve laptopta tekrarlanabilir ROS 2 Jazzy geliştirme ortamı. 2026-11-19'da ikiye
+      bölündü ki Jetson görevleri laptop devcontainer'ını beklemesin.
+    deliverables:
+      - "T-002a (Jetson kurulum scripti + env.sh) ve T-002b (laptop devcontainer)"
+    acceptance:
+      - "T-002a ve T-002b done"
+    tests: ["Alt görevlerde"]
+    learn: [Docker devcontainer, rosdep, DDS keşfi, ROS_DOMAIN_ID]
+    notes: "Bölündü 2026-11-19: T-002a (Jetson) done, T-002b (laptop devcontainer) todo. Jetson'a bağlı görevler (T-010, T-015) T-002a'ya bağlandı."
+
+  - id: T-002a
+    title: "Geliştirme ortamı — Jetson kurulum scripti ve ortam değişkenleri"
+    phase: P0
+    status: done
     depends_on: [T-001]
     hardware: jetson
     read_first: [docs/09_gelistirme_ortami.md, docs/adr/0001-platform-jetpack72-jazzy.md, docs/adr/0006-dds-yerel-uzak-izleme-foxglove.md]
     goal: >-
-      Laptopta (Ubuntu 26.04, NVIDIA GPU yok) Jazzy + Gazebo Harmonic devcontainer'ı; Jetson'da
-      (JetPack 7.2.x) tekrarlanabilir ROS 2 Jazzy kurulum scripti ve ortam değişkenleri.
+      Jetson'da (JetPack 7.2.x) tekrarlanabilir ROS 2 Jazzy kurulum scripti ve ortam değişkenleri.
     deliverables:
-      - ".devcontainer/devcontainer.json + Dockerfile (osrf/ros:jazzy-desktop-full tabanı; nav2, ros2_control, ros2_controllers, robot_localization, slam_toolbox, foxglove_bridge, ros_gz)"
-      - "Container'a /dev/dri (AMD iGPU) ve X11/Wayland geçişi"
       - "tools/setup_jetson.sh (idempotent: ROS apt deposu, paketler, rosdep, kullanıcı grupları dialout/gpio/video/plugdev)"
+      - "tools/ros-packages.txt (Jetson ve devcontainer için ortak apt paket listesi)"
       - "tools/env.sh (ROS_DOMAIN_ID, ROS_AUTOMATIC_DISCOVERY_RANGE, RMW notu)"
       - "docs/09 güncellemesi (gerçek komutlar, karşılaşılan sorunlar)"
     acceptance:
-      - "Laptop: container derlenir, içinde colcon build/test geçer, ros2 doctor uyarısız"
-      - "Laptop: gz sim GUI ile örnek bir dünya açılır, RViz2 açılır"
       - "Jetson: setup_jetson.sh ikinci kez çalıştırıldığında değişiklik yapmaz"
       - "Jetson: talker/listener demo çalışır; nvpmodel -q ve JetPack sürümü notes'a kaydedilir"
       - "Jetson (Super devkit): 15W, 25W ve MAXN_SUPER modları listede ve MAXN_SUPER seçilebiliyor; değilse kurulum yapılandırması düzeltilir ve notes'a yazılır"
+      - "T-001 Jetson'da native çapraz doğrulanır: colcon build/test, 29 test 0 hata"
     tests: ["Manuel doğrulama adımları notes alanında"]
-    learn: [Docker devcontainer, rosdep, DDS keşfi, ROS_DOMAIN_ID]
-    notes: "IN_PROGRESS — Jetson yarısı DONE 2026-11-19 (Orin Nano Super, native); laptop devcontainer yarısı (.devcontainer/, gz sim + RViz GUI, ros2 doctor) laptop oturumunda yapılacak. Sistem: L4T R39.2.1 = JetPack 7.2.1 (nvidia-l4t-core 39.2.1), Ubuntu 24.04.5, kernel 6.8.12-tegra, NVMe 256 GB; nvidia-jetpack meta-paketi kurulu değil ama CUDA 13.2 / cuDNN 9.20 / TensorRT 10.16 / VPI 4.1 kurulu (Q-13, T-016). nvpmodel -q: MAXN_SUPER (id 2); /etc/nvpmodel.conf -> nvpmodel_p3767_0003_super.conf, modlar 15W(0) 25W(1) MAXN_SUPER(2), dosya varsayılanı 25W -> Super modları listede ve MAXN_SUPER seçili, düzeltme gerekmedi, güç modu değiştirilmedi. tools/setup_jetson.sh: 1. çalıştırma 5 change (ros2-apt-source 1.3.0, 872 paket / +2,1 GB, rosdep init+update, rosdep install ile ament_cmake_clang_format); 2. çalıştırma 'Summary: 0 change(s)', dpkg -l md5 önce/sonra aynı, --check exit 0; shellcheck temiz. Gruplar zaten tamamdı (gpio: /dev/gpiochip* root:gpio 0660, JetPack udev kuralı). talker/listener: demo_nodes_cpp talker -> demo_nodes_py listener, ROS_DOMAIN_ID=42 + LOCALHOST: 9 yayın / 7 alındı (listener 8 s). ros2 doctor: 5/5 geçti, rmw_fastrtps_cpp. T-001 native çapraz doğrulama: colcon build --symlink-install 5/5 uyarısız, colcon test 29 test / 0 hata (laptop Docker sonucuyla aynı). Bulgular: (1) Jazzy ros_environment, setup.bash source edilirken ROS_AUTOMATIC_DISCOVERY_RANGE boşsa SUBNET yapıyor -> env.sh değeri her zaman ayarlar, override yalnızca KARGO_DISCOVERY_RANGE / KARGO_ROS_DOMAIN_ID ile; (2) ROS setup.bash set -u altında kırılıyor -> env.sh nounset'i geçici kapatır; (3) nav2-bringup Gazebo çekiyor (20 paket, ~235 MB) -> headless operasyon imajında gözden geçir. Laptop yarısı için: .devcontainer Dockerfile tools/ros-packages.txt'i kurmalı (tek kaynak), ruff pip ile. pre-commit Jetson'da da git dışı .venv'de kurulu."
+    learn: [rosdep, idempotent kurulum, DDS keşfi, ROS_DOMAIN_ID]
+    notes: "DONE 2026-11-19 (Jetson Orin Nano Super, native). Sistem: L4T R39.2.1 = JetPack 7.2.1 (nvidia-l4t-core 39.2.1), Ubuntu 24.04.5, kernel 6.8.12-tegra, NVMe 256 GB; nvidia-jetpack meta-paketi kurulu değil ama CUDA 13.2 / cuDNN 9.20 / TensorRT 10.16 / VPI 4.1 kurulu (Q-13, T-016). nvpmodel -q: MAXN_SUPER (id 2); /etc/nvpmodel.conf -> nvpmodel_p3767_0003_super.conf, modlar 15W(0) 25W(1) MAXN_SUPER(2), dosya varsayılanı 25W -> Super modları listede ve MAXN_SUPER seçili, düzeltme gerekmedi, güç modu değiştirilmedi. tools/setup_jetson.sh: 1. çalıştırma 5 change (ros2-apt-source 1.3.0, 872 paket / +2,1 GB, rosdep init+update, rosdep install ile ament_cmake_clang_format); 2. çalıştırma 'Summary: 0 change(s)', dpkg -l md5 önce/sonra aynı, --check exit 0; shellcheck temiz. Gruplar zaten tamamdı (gpio: /dev/gpiochip* root:gpio 0660, JetPack udev kuralı). talker/listener: demo_nodes_cpp talker -> demo_nodes_py listener, ROS_DOMAIN_ID=42 + LOCALHOST: 9 yayın / 7 alındı (listener 8 s). ros2 doctor: 5/5 geçti, rmw_fastrtps_cpp. T-001 native çapraz doğrulama: colcon build --symlink-install 5/5 uyarısız, colcon test 29 test / 0 hata (laptop Docker sonucuyla aynı). Bulgular: (1) Jazzy ros_environment, setup.bash source edilirken ROS_AUTOMATIC_DISCOVERY_RANGE boşsa SUBNET yapıyor -> env.sh değeri her zaman ayarlar, override yalnızca KARGO_DISCOVERY_RANGE / KARGO_ROS_DOMAIN_ID ile; (2) ROS setup.bash set -u altında kırılıyor -> env.sh nounset'i geçici kapatır; (3) nav2-bringup Gazebo çekiyor (20 paket, ~235 MB) -> headless operasyon imajında gözden geçir. Laptop yarısı için: .devcontainer Dockerfile tools/ros-packages.txt'i kurmalı (tek kaynak), ruff pip ile. pre-commit Jetson'da da git dışı .venv'de kurulu."
+
+  - id: T-002b
+    title: "Geliştirme ortamı — laptop devcontainer (Jazzy + Gazebo Harmonic)"
+    phase: P0
+    status: todo
+    depends_on: [T-001]
+    hardware: none
+    read_first: [docs/09_gelistirme_ortami.md, docs/adr/0001-platform-jetpack72-jazzy.md, tools/ros-packages.txt, tools/env.sh]
+    goal: >-
+      Laptopta (Ubuntu 26.04, NVIDIA GPU yok) Jazzy + Gazebo Harmonic devcontainer'ı; Jetson ile aynı
+      paket listesi (tools/ros-packages.txt) ve aynı ortam dosyası (tools/env.sh).
+    deliverables:
+      - ".devcontainer/devcontainer.json + Dockerfile (osrf/ros:jazzy-desktop-full tabanı; tools/ros-packages.txt kurulur; ros_gz; ruff ve pre-commit pip ile)"
+      - "Container'a /dev/dri (AMD iGPU) ve X11/Wayland geçişi"
+      - "docs/09 §2 güncellemesi (gerçek komutlar, karşılaşılan sorunlar)"
+    acceptance:
+      - "Laptop: container derlenir, içinde colcon build/test geçer, ros2 doctor kontrolleri geçer"
+      - "Laptop: gz sim GUI ile örnek bir dünya açılır, RViz2 açılır"
+      - "Container içinde source tools/env.sh sonrası ROS_DOMAIN_ID=42 ve ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
+    tests: ["Manuel doğrulama adımları notes alanında"]
+    learn: [Docker devcontainer, X11/Wayland geçişi, Mesa ile iGPU hızlandırma]
+    notes: "T-002'den ayrıldı (2026-11-19). Not: ros2 doctor, apt deposu rosdistro indeksinin gerisindeyken 'has been updated to a new version' UserWarning'leri basar; bunlar kontrol hatası değildir (bkz. T-002a)."
 
   - id: T-003
     title: "kargo_interfaces — msg/srv/action tanımları"
@@ -210,7 +247,7 @@ tasks:
     title: "IKA Tank v7 protokolünün tezgahta doğrulanması"
     phase: P1
     status: blocked
-    depends_on: [T-002, T-010a]
+    depends_on: [T-002a, T-010a]
     hardware: bench
     read_first: [docs/hardware/hoverboard_protokol.md, firmware/hoverboard_foc/README.md, docs/02_donanim.md, docs/05_guvenlik.md]
     goal: >-
@@ -368,7 +405,7 @@ tasks:
     title: "udev kuralları ve kalıcı cihaz isimleri"
     phase: P1
     status: todo
-    depends_on: [T-002]
+    depends_on: [T-002a]
     hardware: jetson
     read_first: [docs/09_gelistirme_ortami.md]
     goal: "Tüm seri/USB cihazlar /dev/kargo/<ad> altında kalıcı isimle görünsün."
