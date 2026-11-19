@@ -1,0 +1,24 @@
+# KARGO apt packages for ROS 2 Jazzy, one package per line ('#' starts a comment).
+# Shared source of truth: tools/setup_jetson.sh (Jetson, native) installs this list and the
+# laptop devcontainer (T-002, laptop half) is expected to install the same list.
+# Workspace package.xml dependencies do NOT belong here: rosdep resolves and installs those.
+
+# Core
+ros-jazzy-ros-base
+ros-dev-tools
+
+# Smoke test (talker/listener)
+ros-jazzy-demo-nodes-cpp
+ros-jazzy-demo-nodes-py
+
+# Navigation, control and estimation stack (docs/09 §1)
+ros-jazzy-navigation2
+ros-jazzy-nav2-bringup
+ros-jazzy-ros2-control
+ros-jazzy-ros2-controllers
+ros-jazzy-robot-localization
+ros-jazzy-slam-toolbox
+ros-jazzy-foxglove-bridge
+
+# Developer tools
+shellcheck
