@@ -7,6 +7,7 @@
   <maintainer email="131412674+mefe00@users.noreply.github.com">Mehmet Efe Öten</maintainer>
   <license>Apache-2.0</license>
 
+  <exec_depend>ament_index_python</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
 
   <test_depend>ament_copyright</test_depend>

@@ -101,3 +101,28 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
 - Alıştırma: Foxglove açıkken laptoptaki tünel terminalinde `Ctrl+C` yap → Foxglove bağlantının
   koptuğunu gösterir. Tüneli yeniden aç (`ssh -N -L 8766:127.0.0.1:8766 mefe@<jetson-ip>`) → veri geri
   gelir. Bonus: Jetson'da `ss -tn state established '( sport = :8766 )'` ile açık bağlantıyı gör.
+
+## 2026-11-20 · T-005 — Profil yükleyici ve doğrulayıcı (kargo_config)
+- Kavram: **Launch'tan önce hata yakalama (F-17).** Bootloader'ın uygulamaya atlamadan önce
+  option byte/CRC kontrolü gibi: profil × saha × mod birleşimi başlatmadan önce okunur, eksik ya da
+  tehlikeli değer varsa sistem hiç kalkmaz ve mesaj alan yolunu söyler
+  (`sensors.lidar.driver: is TBD; mode 'bench' needs it`).
+- Kavram: **Konfigürasyon katmanları (`extends`).** `sim`, `dev_proto_v0`'ı devralır; sözlükler anahtar
+  anahtar birleşir, listeler bütün olarak ezilir, `null` anahtarı siler. C'deki `#include` + `#undef`
+  zinciri gibi; hata mesajı değerin hangi dosyadan geldiğini de yazar.
+- Kavram: **TBD = donanım gelince doldurulacak boşluk.** Bir alan ancak onu kullanan alt sistem o
+  modda çalışıyorsa zorunludur: teker yarıçapı bench'te gerekmez, teleop'ta gerekir. `--checklist`
+  her TBD'nin hangi modları blokladığını listeler, yani entegrasyon = profili doldurmak, kod değil.
+- Neden bu yol: jsonschema yerine projeye özel küçük bir şema dili yazıldı; "TBD her yerde olabilir",
+  "moda göre zorunlu" ve "bilinmeyen anahtar = uyarı" kurallarında kütüphaneyle boğuşmak gerekiyordu.
+  Güvenlik incelemesi asıl dersi verdi: doğrulayıcı yalnız "değer boş mu?" diye değil, "değer var
+  ama tehlikeli mi?" diye de sormalı (E-stop `planned_*` yazılıyken zemin modu, politika dosyasında
+  `.inf`, alt profilin lidar watchdog'unu silmesi). Her bulgu bir testle kilitlendi; kuralı bilerek
+  kapatıp testin kırıldığını görerek (mutasyon) testlerin işe yaradığı doğrulandı.
+- Kavram: **Tip tuzağı.** ROS 2'de `double` tanımlı parametreye YAML'dan `1` (tam sayı) gelirse düğüm
+  başlamaz; `bool("false")` Python'da `True`'dur. Üreteç bu yüzden tipleri açıkça çevirir/reddeder.
+- Alıştırma: `source tools/env.sh` sonra
+  `ros2 run kargo_config validate --profile dev_proto_v0 --mode bench --checklist` çalıştır. Ardından
+  `profiles/dev_proto_v0.yaml`'da `sensors.lidar.driver: TBD` satırını `rplidar_ros` yap, komutu
+  tekrar çalıştır: hata listesinden o satırın düştüğünü gör (sonra geri al). Bonus:
+  `limits:` altına `max_liner_mps: 0.3` yaz → yazım hatası **hata** olarak yakalanır.

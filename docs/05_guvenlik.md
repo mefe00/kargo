@@ -48,7 +48,7 @@ Girdi: `/cmd_vel/teleop`, `/cmd_vel/mission`, `/cmd_vel/nav` (TwistStamped), `/s
 
 1. Sabit frekansta (ör. 50 Hz) çalışır; girdi gelmese de çıkış üretir (gerekirse sıfır).
 2. Kaynak seçimi: SystemState=MANUAL → yalnızca teleop; AUTONOMOUS → mission > nav.
-3. Seçilen kaynağın son mesajı `cmd_timeout` (varsayılan 0.25 s) içinde değilse → sıfır.
+3. Seçilen kaynağın son mesajı `cmd_timeout_s` (profil `safety.cmd_timeout_s`, bugün 0.25 s; politika ≤ 0.5 s) içinde değilse → sıfır.
 4. SafetyState ∉ {OK, SLOW} veya SystemState ∉ {MANUAL, AUTONOMOUS, DEGRADED} → sıfır. **İzin listesi:**
    `UNKNOWN` dahil tanınmayan her değer durdurur (yasaklıları saymak yerine izinlileri say).
    SafetyState veya SystemState **hiç alınmamışsa** ya da `header.stamp` yaşı `state_timeout`'u
@@ -62,6 +62,8 @@ Girdi: `/cmd_vel/teleop`, `/cmd_vel/mission`, `/cmd_vel/nav` (TwistStamped), `/s
 6. İvme sınırı (rampa) uygulanır; **durma** yönünde rampa daha diktir (fren önceliği).
 7. Her çevrimde heartbeat yayınlar (ileride ECU MCU izler).
 8. Döngü içinde dinamik bellek yok, istisna yok; tüm mantık saf fonksiyon olarak birim testli.
+
+Parametreler profilden `kargo_config.params.motion_arbiter_params` ile üretilir (adlar SI son ekli: `cmd_timeout_s`, `heartbeat_hz`, `max_linear_mps`, `max_angular_rps`, `max_linear_accel_mps2`, `max_linear_decel_mps2`, `max_angular_accel_rps2`, `teleop_max_linear_mps`, `degraded_max_linear_mps`, saha verilirse `site_max_linear_mps`). Düğüm bunları **varsayılansız** declare eder (T-004 K6); eksik değer başlatmayı durdurur. `state_timeout` ve SpeedLimitRequest tabanı T-014'te profile ve üreticiye eklenir. Döngü frekansı = `heartbeat_hz` (heartbeat her çevrimde yayınlanır, madde 7).
 
 ## 4. Hata matrisi (FMEA-lite)
 

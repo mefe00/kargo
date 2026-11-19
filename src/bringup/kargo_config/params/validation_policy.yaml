@@ -1,0 +1,33 @@
+# =============================================================================
+# Doğrulama politikası — profil doğrulayıcısının (kargo_config, T-005) güvenlik
+# değerlerine uyguladığı sınırlar. Araç değeri DEĞİL; "bunun dışı güvenlik katmanını
+# fiilen kapatır" sınırı. Profil aşarsa başlatma reddedilir (F-17).
+# Bu dosyanın kendisi de doğrulanır: NaN/inf, bilinmeyen anahtar → doğrulayıcı çalışmaz.
+# Kaynak etiketleri: [öneri] = kullanıcı onaylı öneri (T-005), ölçümle gözden geçirilir;
+# [sözleşme] = contracts/topics.yaml; [F-xx] = docs/05 hata matrisi.
+# =============================================================================
+
+# Profil alanı → izin verilen aralık (min/max dahil). Her modda uygulanır.
+bounds:
+  safety.cmd_timeout_s: {max: 0.5}       # [öneri] F-04; 0.5 s'de 0.6 m/s ile ~0.3 m
+  safety.heartbeat_hz: {min: 20}         # [sözleşme] /safety/heartbeat rate_hz.min
+  drive.control_rate_hz: {min: 20}       # [sözleşme] /platform/odom/wheel rate_hz.min
+  limits.max_linear_mps: {max: 1.5}      # [öneri] projedeki en hızlı hedef araç (ecu_v1); 6.0 gibi yazım hatasını yakalar
+  limits.max_angular_rps: {max: 1.2}     # [öneri] aynı gerekçe (ecu_v1)
+
+# Komut zaman aşımı en az bu kadar heartbeat periyodu sürmeli (tek gecikmiş mesaj dur-kalk yaptırmasın).
+cmd_timeout_min_heartbeat_periods: 3     # [öneri]
+
+# Her watchdog girdisi için (T-004 K5): çok büyük timeout = watchdog yok demek.
+watchdog_bounds:
+  timeout_s: {max: 1.0}                  # [öneri]
+  recovery_s: {max: 5.0}                 # [öneri]
+
+# Hata matrisinin zorunlu kıldığı watchdog'lar. Tepki daha sıkı olabilir (degraded < stop < fault),
+# daha gevşek olamaz. `when`: yalnızca bu profil alanı true ise zorunlu.
+required_watchdogs:
+  - {topic: /sensors/lidar/scan, when: sensors.lidar.enabled, reaction: stop,
+     max_timeout_s: 0.5, min_recovery_s: 2.0, failure: F-01}
+  - {topic: /sensors/depth/image, when: sensors.depth_camera.enabled, reaction: degraded,
+     max_timeout_s: 0.5, failure: F-02}
+  - {topic: /platform/odom/wheel, reaction: fault, failure: F-03}

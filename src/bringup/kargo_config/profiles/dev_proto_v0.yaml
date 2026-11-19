@@ -4,12 +4,15 @@
 # "Bu araçta ne var ve nasıl bağlı?" sorusunun TEK cevabı.
 # Kodda cihaz yolu / pin / ölçü / limit yazılmaz; hepsi buradan okunur.
 # TBD = henüz bilinmiyor → docs/02_donanim.md §4 Açık Sorular. Doldurmadan sahaya çıkılmaz.
-# Şema: profiles/README.md  ·  Doğrulama: kargo_config profil yükleyicisi (T-005)
+# Şema: profiles/README.md  ·  Doğrulama: ros2 run kargo_config validate --profile dev_proto_v0 --mode bench
 # =============================================================================
 profile:
   id: dev_proto_v0
   description: "Jetson Orin Nano + RPLIDAR A1M8 + RealSense D435i + 2x hoverboard kartı (UART) + keypad + 12V kilit"
   status: active              # active | draft | deprecated
+
+clock:
+  use_sim_time: false        # gerçek donanım: sistem saati (T-004 K9; donmuş /clock watchdog'ları durdurur)
 
 compute:
   module: jetson_orin_nano_8gb       # Q-01 ✔ 8GB
@@ -164,11 +167,12 @@ safety:
     sense_active_low: true     # NC kontak: kablo koparsa da ESTOP okunur
   cmd_timeout_s: 0.25
   heartbeat_hz: 50
-  watchdogs:                   # topic → maksimum sessizlik (s) → tepki
-    /sensors/lidar/scan: {timeout_s: 0.5, reaction: stop}
-    /sensors/depth/image: {timeout_s: 0.5, reaction: degraded}
-    /platform/odom/wheel: {timeout_s: 0.3, reaction: fault}
-    /sensors/imu/data: {timeout_s: 0.3, reaction: degraded}
+  watchdogs:                   # topic → sessizlik eşiği (timeout_s) → tepki; recovery_s: veri bu süre
+                               # kesintisiz gelmeden OK denmez (zorunlu, T-004 K5). Sınırlar: params/validation_policy.yaml
+    /sensors/lidar/scan: {timeout_s: 0.5, recovery_s: 2.0, reaction: stop}       # F-01: "2 s kesintisiz"
+    /sensors/depth/image: {timeout_s: 0.5, recovery_s: 1.0, reaction: degraded}  # öneri — T-018'de ölç
+    /platform/odom/wheel: {timeout_s: 0.3, recovery_s: 1.0, reaction: fault}     # öneri — FAULT zaten operatör reset ister
+    /sensors/imu/data: {timeout_s: 0.3, recovery_s: 1.0, reaction: degraded}     # öneri — T-018'de ölç
   degraded_max_linear_mps: 0.3
   tilt_estop_deg: 25
 
