@@ -3,11 +3,27 @@ project(kargo_bringup NONE)
 
 find_package(ament_cmake REQUIRED)
 
-# T-019 adds launch/ (robot.launch.py: profile x site x mode), contract_test and install rules.
+# display.launch.py (T-006). T-019 adds robot.launch.py (profile x site x mode) and contract_test.
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   ament_lint_auto_find_test_dependencies()
+
+  # Profile -> URDF against the contracts (check_urdf, frame tree, ros2_control plugin).
+  # ENV, not APPEND_ENV, for the contracts dir: APPEND_ENV joins values with a path separator.
+  find_package(ament_cmake_pytest REQUIRED)
+  get_filename_component(kargo_contracts_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../../contracts" ABSOLUTE)
+  foreach(test_name test_robot_description test_foxglove_bridge_params test_display_preflight)
+    ament_add_pytest_test(${test_name} test/${test_name}.py
+      ENV "KARGO_CONTRACTS_DIR=${kargo_contracts_dir}"
+      TIMEOUT 120
+    )
+  endforeach()
+
+  # The launch file itself: robot_state_publisher + wheel_spin_demo -> /robot_description and TF.
+  find_package(launch_testing_ament_cmake REQUIRED)
+  add_launch_test(test/test_display_launch.py TIMEOUT 120)
 endif()
 
 ament_package()
