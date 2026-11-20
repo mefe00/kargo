@@ -19,7 +19,7 @@ schema_version: 1
 
 conventions:
   units: "SI (REP-103)"
-  frames: "REP-105: map -> odom -> base_link"
+  frames: "REP-105: map -> odom -> base_footprint -> base_link (taban: base_footprint, ADR-0010)"
   velocity_command_type: geometry_msgs/msg/TwistStamped
   timestamps: "Ölçüm anı; sim'de use_sim_time"
 

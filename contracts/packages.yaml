@@ -31,7 +31,7 @@ packages:
     path: src/platform/kargo_description
     layer: platform
     language: xacro
-    responsibility: "URDF/xacro (profil parametreli), ros2_control bloğu, RViz yapılandırması."
+    responsibility: "URDF/xacro şablonu (argümanlar kargo_config.description'dan; profili bilmez), ros2_control bloğu, RViz yapılandırması, wheel_spin_demo (yalnızca görüntüleme)."
     depends_on: []
     phase: P0
 
@@ -127,7 +127,7 @@ packages:
     path: src/bringup/kargo_config
     layer: bringup
     language: data+python
-    responsibility: "Profiller, sahalar, temel parametreler, bütçeler, hesaplama haritası; profil yükleyici ve şema doğrulayıcı (Python modülü)."
+    responsibility: "Profiller, sahalar, temel parametreler, bütçeler, hesaplama haritası, sensör modeli geometri kataloğu; profil yükleyici, şema doğrulayıcı ve profilden parametre/URDF argümanı üreteçleri (Python modülü)."
     depends_on: []
     phase: P0
 

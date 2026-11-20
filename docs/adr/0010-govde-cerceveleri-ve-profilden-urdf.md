@@ -40,7 +40,12 @@ Ayrıntı:
    sabitidir. Bu dosya PCB'deki footprint kütüphanesine benzer.
 6. `contracts/topics.yaml`'a `/joint_states` (tek yayıncı: joint_state_broadcaster; yalnızca display
    launch'ında demo yayıncıları) ve `/robot_description` (`state_latched`) eklenir.
-7. Katman kuralı: kargo_description (platform) profili bilmez. Profil → argüman çevirisi kargo_config'de
+7. **Gerçek sürüş eklentisi yalnızca doğrulanmış yapılandırmadan URDF'e girer.**
+   - `description_args(ValidatedConfig)` sürüş eklentisini içeren tam URDF'i üretir.
+   - Görüntüleme yolu (`display_args`) `<ros2_control>` bloğunu hiç yazmaz. Böylece bir
+     controller_manager, doğrulanmamış bir profilden donanım eklentisi yükleyemez (T-006 güvenlik
+     incelemesi Ö-1).
+8. Katman kuralı: kargo_description (platform) profili bilmez. Profil → argüman çevirisi kargo_config'de
    (bringup) yapılır; `display.launch.py` ikisini birleştiren kargo_bringup'tadır.
 
 ## Gerekçe
@@ -96,7 +101,9 @@ Ayrıntı:
   - URDF üretmek için geometri TBD olmamalı. `dev_proto_v0` ölçülene kadar URDF üretilemez; bench
     modunun buna nasıl davranacağı T-019'da karar verilecek.
 - **Etkilenen dosyalar:**
-  - `contracts/tf_tree.yaml`, `contracts/topics.yaml`
+  - `contracts/tf_tree.yaml`, `contracts/topics.yaml` (`/joint_states`, `/robot_description`,
+    `conventions.frames`), `contracts/packages.yaml` (kargo_description ve kargo_config sorumluluk metni),
+    `contracts/plugin_interfaces.yaml` (teker işaret kuralı, Pixhawk IMU seçeneği)
   - `kargo_config` (`description.py`, şema, `modes.py`, `plugins.py`, profiller,
     `params/sensor_models.yaml`, `params/foxglove_bridge.yaml`)
   - `kargo_description` (urdf, rviz, wheel_spin_demo), `kargo_bringup` (`display.launch.py`)
