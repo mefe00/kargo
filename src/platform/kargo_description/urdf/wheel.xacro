@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!--
+  Wheel and body marker macros. Values arrive as macro parameters; the only constants here are
+  cosmetic proportions of the visual markers (no vehicle dimensions).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    One driven wheel. The joint turns about +y (left), so a positive angle rolls the vehicle
+    forward: the spoke, pointing up at angle 0, swings its tip toward +x. diff_drive_controller
+    relies on this sign for both sides.
+    Link name is fixed by contracts/tf_tree.yaml; the joint name comes from the profile.
+  -->
+  <xacro:macro name="wheel" params="name joint x y radius width">
+    <joint name="${joint}" type="continuous">
+      <parent link="base_link"/>
+      <child link="wheel_${name}_link"/>
+      <origin xyz="${x} ${y} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <!-- No <limit>: wheel speed caps live in diff_drive_controller and motion_arbiter only. -->
+    </joint>
+    <link name="wheel_${name}_link">
+      <visual name="tyre">
+        <!-- A URDF cylinder's axis is z; roll it onto the wheel axis (y). -->
+        <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="${radius}" length="${width}"/>
+        </geometry>
+        <xacro:insert_block name="material_tyre"/>
+      </visual>
+      <visual name="spoke">
+        <origin xyz="0 0 ${radius / 2}" rpy="0 0 0"/>
+        <geometry>
+          <box size="${radius * 0.3} ${width * 1.05} ${radius}"/>
+        </geometry>
+        <xacro:insert_block name="material_spoke"/>
+      </visual>
+    </link>
+  </xacro:macro>
+
+  <!-- Thin stripe on the body's front face (+x side), as wide and tall as half the body. -->
+  <xacro:macro name="front_marker" params="body_xyz body_size">
+    <xacro:property name="c" value="${[float(v) for v in body_xyz.split()]}"/>
+    <xacro:property name="s" value="${[float(v) for v in body_size.split()]}"/>
+    <visual name="front_marker">
+      <origin xyz="${c[0] + s[0] / 2} ${c[1]} ${c[2]}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${s[0] * 0.02} ${s[1] * 0.5} ${s[2] * 0.5}"/>
+      </geometry>
+      <xacro:insert_block name="material_front"/>
+    </visual>
+  </xacro:macro>
+
+</robot>

@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<!--
+  KARGO robot description (T-006, ADR-0010).
+
+  A template with no numbers in it: dimensions, joint names, sensor poses and the ros2_control
+  plugin all arrive as xacro arguments generated from the vehicle profile by
+  kargo_config.description. To change the robot, edit the profile, not this file.
+
+    ros2 launch kargo_bringup display.launch.py profile:=sim
+
+  Arguments (a missing one stops xacro with "Undefined substitution argument"):
+    base_height wheel_radius wheel_width wheel_x wheel_y body_size body_xyz
+    compartment_xyz compartment_rpy compartment_size
+    joint_front_left joint_front_right joint_rear_left joint_rear_right
+    lidar_enabled   [lidar_frame lidar_xyz lidar_rpy lidar_visual_radius lidar_visual_length
+                     lidar_visual_xyz]
+    camera_enabled  [camera_prefix camera_xyz camera_rpy camera_{depth,color,imu}_{xyz,rpy}
+                     camera_visual_size camera_visual_xyz]
+    imu_enabled     [imu_frame imu_xyz imu_rpy]
+    ros2_control    [hardware_plugin]
+  Bracketed arguments are only read when the sensor (or block) is enabled.
+  The ros2_control block (and so a hardware plugin) is only written for a validated configuration
+  (kargo_config.description_args); display.launch.py leaves it out.
+
+  Frames: contracts/tf_tree.yaml robot_frames (a test compares them). Axes: REP-103, x forward,
+  y left, z up. base_footprint is on the floor; base_link is on the axle line in the middle of
+  the four wheels; every pose below is relative to base_link.
+  Not here yet: inertia and collision geometry (Gazebo, T-020), hardware <param>s (T-011).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="kargo">
+
+  <xacro:include filename="materials.xacro"/>
+  <xacro:include filename="wheel.xacro"/>
+  <xacro:include filename="sensors.xacro"/>
+  <xacro:include filename="ros2_control.xacro"/>
+
+  <xacro:property name="wheel_radius" value="$(arg wheel_radius)"/>
+  <xacro:property name="wheel_width" value="$(arg wheel_width)"/>
+  <xacro:property name="wheel_x" value="$(arg wheel_x)"/>
+  <xacro:property name="wheel_y" value="$(arg wheel_y)"/>
+
+  <!-- Floor projection of base_link: Nav2, EKF and diff_drive_controller base frame. -->
+  <link name="base_footprint"/>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 $(arg base_height)" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual name="body">
+      <origin xyz="$(arg body_xyz)" rpy="0 0 0"/>
+      <geometry>
+        <box size="$(arg body_size)"/>
+      </geometry>
+      <xacro:insert_block name="material_body"/>
+    </visual>
+    <!-- Orange stripe on the front face: tells forward (+x) apart at a glance. -->
+    <xacro:front_marker body_xyz="$(arg body_xyz)" body_size="$(arg body_size)"/>
+  </link>
+
+  <xacro:wheel name="front_left" joint="$(arg joint_front_left)"
+               x="${wheel_x}" y="${wheel_y}" radius="${wheel_radius}" width="${wheel_width}"/>
+  <xacro:wheel name="front_right" joint="$(arg joint_front_right)"
+               x="${wheel_x}" y="${-wheel_y}" radius="${wheel_radius}" width="${wheel_width}"/>
+  <xacro:wheel name="rear_left" joint="$(arg joint_rear_left)"
+               x="${-wheel_x}" y="${wheel_y}" radius="${wheel_radius}" width="${wheel_width}"/>
+  <xacro:wheel name="rear_right" joint="$(arg joint_rear_right)"
+               x="${-wheel_x}" y="${-wheel_y}" radius="${wheel_radius}" width="${wheel_width}"/>
+
+  <!-- Centre of the cargo space (visualisation, payload position). -->
+  <joint name="compartment_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="compartment_link"/>
+    <origin xyz="$(arg compartment_xyz)" rpy="$(arg compartment_rpy)"/>
+  </joint>
+  <link name="compartment_link">
+    <visual name="cargo_space">
+      <geometry>
+        <box size="$(arg compartment_size)"/>
+      </geometry>
+      <xacro:insert_block name="material_compartment"/>
+    </visual>
+  </link>
+
+  <xacro:if value="$(arg lidar_enabled)">
+    <xacro:lidar frame="$(arg lidar_frame)" xyz="$(arg lidar_xyz)" rpy="$(arg lidar_rpy)"
+                 radius="$(arg lidar_visual_radius)" length="$(arg lidar_visual_length)"
+                 visual_xyz="$(arg lidar_visual_xyz)"/>
+  </xacro:if>
+
+  <xacro:if value="$(arg camera_enabled)">
+    <xacro:depth_camera prefix="$(arg camera_prefix)"
+                        xyz="$(arg camera_xyz)" rpy="$(arg camera_rpy)"
+                        depth_xyz="$(arg camera_depth_xyz)" depth_rpy="$(arg camera_depth_rpy)"
+                        color_xyz="$(arg camera_color_xyz)" color_rpy="$(arg camera_color_rpy)"
+                        imu_xyz="$(arg camera_imu_xyz)" imu_rpy="$(arg camera_imu_rpy)"
+                        visual_size="$(arg camera_visual_size)"
+                        visual_xyz="$(arg camera_visual_xyz)"/>
+  </xacro:if>
+
+  <xacro:if value="$(arg imu_enabled)">
+    <xacro:imu frame="$(arg imu_frame)" xyz="$(arg imu_xyz)" rpy="$(arg imu_rpy)"/>
+  </xacro:if>
+
+  <xacro:if value="$(arg ros2_control)">
+    <xacro:kargo_ros2_control plugin="$(arg hardware_plugin)"
+                              front_left="$(arg joint_front_left)"
+                              front_right="$(arg joint_front_right)"
+                              rear_left="$(arg joint_rear_left)"
+                              rear_right="$(arg joint_rear_right)"/>
+  </xacro:if>
+
+</robot>

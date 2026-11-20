@@ -3,12 +3,19 @@
 <package format="3">
   <name>kargo_description</name>
   <version>0.0.1</version>
-  <description>KARGO robot description: profile-parameterised URDF/xacro, ros2_control block, RViz config.</description>
+  <description>KARGO robot description: profile-parameterised URDF/xacro, ros2_control block, RViz config, wheel spin demo for headless display.</description>
   <maintainer email="131412674+mefe00@users.noreply.github.com">Mehmet Efe Öten</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <!-- The xacro template knows no profile: kargo_config.description generates its arguments
+       and kargo_bringup joins the two (layer rule, ADR-0010). -->
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
