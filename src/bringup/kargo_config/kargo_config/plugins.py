@@ -54,6 +54,9 @@ class Plugin:
     simulated: bool = False  # data comes from the simulator; no driver node parameters
     mock: bool = False  # stand-in that touches no real device (tests, sim)
     check: Callable[[Context], None] | None = None  # cross-field rules while active
+    # IMU sources only: slot of the sensor whose housing holds this IMU. imu_link then takes the
+    # pose of that sensor's IMU (sensor_models.yaml); otherwise sensors.imu.mount places it.
+    housing: str | None = None
 
     @property
     def stand_in(self) -> bool:
@@ -153,15 +156,11 @@ def _check_realsense(ctx: Context) -> None:
 
 
 def _check_imu_from_camera(ctx: Context) -> None:
+    reason = f'must be true when sensors.imu.source is {ctx.get("sensors.imu.source")}'
     if not ctx.is_true('sensors.depth_camera.enabled'):
-        ctx.error(
-            'sensors.depth_camera.enabled', 'must be true when sensors.imu.source is depth_camera'
-        )
+        ctx.error('sensors.depth_camera.enabled', reason)
     if not ctx.is_true('sensors.depth_camera.imu.enabled'):
-        ctx.error(
-            'sensors.depth_camera.imu.enabled',
-            'must be true when sensors.imu.source is depth_camera',
-        )
+        ctx.error('sensors.depth_camera.imu.enabled', reason)
 
 
 def _check_gpio_lock(ctx: Context) -> None:
@@ -278,9 +277,29 @@ PLUGINS: tuple[Plugin, ...] = (
         'gazebo_rgbd_camera', 'depth_camera', needs=(_CAMERA + 'frame_prefix',), simulated=True
     ),
     # IMU source
-    Plugin('depth_camera', 'imu', needs=('sensors.imu.frame_id',), check=_check_imu_from_camera),
-    Plugin('gazebo_imu', 'imu', needs=('sensors.imu.frame_id',), simulated=True),
-    Plugin('ecu', 'imu', needs=('sensors.imu.frame_id',), check=_needs_mcu_link),
+    # IMU source: an MVP choice, swapped by profile alone (D435i today, ECU on the final vehicle).
+    Plugin(
+        'depth_camera',
+        'imu',
+        needs=('sensors.imu.frame_id',),
+        check=_check_imu_from_camera,
+        housing='depth_camera',
+    ),
+    # The sim twin's IMU sits where the real D435i IMU sits.
+    Plugin(
+        'gazebo_imu',
+        'imu',
+        needs=('sensors.imu.frame_id',),
+        check=_check_imu_from_camera,
+        simulated=True,
+        housing='depth_camera',
+    ),
+    Plugin(
+        'ecu',
+        'imu',
+        needs=('sensors.imu.frame_id', 'sensors.imu.mount'),
+        check=_needs_mcu_link,
+    ),
     Plugin('none', 'imu'),
     # E-stop sensing (the power cut itself is hardware, independent of software)
     Plugin(

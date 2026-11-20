@@ -10,9 +10,28 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <exec_depend>kargo_config</exec_depend>
+  <exec_depend>kargo_description</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
+  <!-- rviz2 is optional (display.launch.py rviz:=true on a desktop machine) and deliberately not
+       a dependency: the Jetson runs headless (ADR-0009). -->
 
+  <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
+  <test_depend>launch_testing_ament_cmake</test_depend>
+  <test_depend>launch_testing</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+  <test_depend>rclpy</test_depend>
+  <test_depend>sensor_msgs</test_depend>
+  <test_depend>std_msgs</test_depend>
+  <test_depend>tf2_ros_py</test_depend>
+  <test_depend>urdfdom</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

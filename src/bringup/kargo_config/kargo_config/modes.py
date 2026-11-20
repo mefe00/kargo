@@ -65,6 +65,44 @@ _LIDAR_GEOMETRY = Need(
 )
 _FOOTPRINT = Need(('mechanics.footprint_m',), 'robot footprint for costmaps')
 
+# Everything kargo_config.description reads to build the URDF (ADR-0010). Required where the
+# TF geometry is consumed (EKF, scan matching, costmaps); tests keep this list and the generator
+# in step. Bench/teleop handling of a TBD geometry is decided with robot.launch.py (T-019).
+_DESCRIPTION = 'robot description (URDF/TF geometry)'
+ROBOT_DESCRIPTION: tuple[Need, ...] = (
+    Need(
+        (
+            'mechanics.wheel_radius_m',
+            'mechanics.track_width_m',
+            'mechanics.wheelbase_m',
+            'mechanics.wheel_width_m',
+            'mechanics.body_size_m',
+            'mechanics.body_center_x_m',
+            'mechanics.body_ground_clearance_m',
+            'compartment.mount',
+            'compartment.size_m',
+            'drive.hardware_plugin',
+            'drive.wheel_joints',
+            'sensors.imu.source',
+        ),
+        _DESCRIPTION,
+    ),
+    Need(
+        ('sensors.lidar.model', 'sensors.lidar.frame_id', 'sensors.lidar.mount'),
+        _DESCRIPTION,
+        when='sensors.lidar.enabled',
+    ),
+    Need(
+        (
+            'sensors.depth_camera.model',
+            'sensors.depth_camera.frame_prefix',
+            'sensors.depth_camera.mount',
+        ),
+        _DESCRIPTION,
+        when='sensors.depth_camera.enabled',
+    ),
+)
+
 SUBSYSTEM_NEEDS: dict[str, tuple[Need, ...]] = {
     'platform': (
         Need(
@@ -120,12 +158,14 @@ SUBSYSTEM_NEEDS: dict[str, tuple[Need, ...]] = {
     'estimation': (
         KINEMATICS,
         Need(('sensors.imu.frame_id',), 'EKF IMU input'),
+        *ROBOT_DESCRIPTION,
     ),
-    'slam': (_LIDAR_GEOMETRY, _FOOTPRINT),
-    'localization': (_LIDAR_GEOMETRY,),
+    'slam': (_LIDAR_GEOMETRY, _FOOTPRINT, *ROBOT_DESCRIPTION),
+    'localization': (_LIDAR_GEOMETRY, *ROBOT_DESCRIPTION),
     'navigation': (
         KINEMATICS,
         _FOOTPRINT,
+        *ROBOT_DESCRIPTION,
         Need(
             ('sensors.depth_camera.mount',),
             'depth obstacle geometry',

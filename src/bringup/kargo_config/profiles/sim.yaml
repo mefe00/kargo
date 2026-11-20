@@ -26,6 +26,12 @@ mechanics:
   track_width_m: 0.50
   wheelbase_m: 0.40
   mass_kg: 25.0
+  # NOMİNAL tahminler (T-006) — değiştirilebilir değişkenler. Gerçek ölçüler dev_proto_v0'a girilince
+  # bu satırlar silinir ve ikiz gerçek ölçüleri miras alır.
+  wheel_width_m: 0.05                # 6.5" hoverboard lastiği ~2"
+  body_size_m: [0.70, 0.42, 0.25]    # boy = footprint boyu; en: tekerlerin iç kenarına 1.5 cm pay
+  body_center_x_m: 0.0
+  body_ground_clearance_m: 0.05      # gövde üstü yerden 0.30 m → lidar (z 0.30 + 0.0825) üstünde kalır
 
 drive:
   hardware_plugin: gz_ros2_control/GazeboSimSystem
@@ -51,6 +57,9 @@ perception:
     model: none
 
 compartment:
+  # NOMİNAL tahmin (T-006): gövdenin üst-arka kısmında ~24 L hazne — değiştirilebilir değişken
+  mount: {xyz: [-0.05, 0.0, 0.12], rpy: [0.0, 0.0, 0.0]}
+  size_m: [0.40, 0.34, 0.18]
   lock: {backend: kargo_drivers/MockLock}
   lid_sensor: {backend: kargo_drivers/MockLidSensor}
 

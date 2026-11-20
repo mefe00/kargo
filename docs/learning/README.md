@@ -18,6 +18,9 @@ Bu proje bir yandan da öğrenme yolculuğu. Burada: (1) sözlük, (2) hangi gö
 | Component / intra-process | Aynı adres uzayında paylaşılan tampon (DMA gibi sıfır kopya) | — |
 | URDF | Robotun mekanik "device tree"si | Kütle, atalet, çarpışma geometrisi de içerir |
 | TF | Koordinat dönüşüm zinciri (sensör → gövde → dünya) | Zamana bağlıdır: "o andaki" dönüşüm sorulur |
+| xacro | URDF için makro önişlemcisi (C ön-işlemcisi + `#define` gibi) | KARGO'da şablon sayı içermez; argümanları profilden gelir (ADR-0010) |
+| robot_state_publisher | URDF + joint açıları → TF yayınlayan düğüm ("pin mux tablosundan register'ları dolduran init kodu" gibi) | Sabit joint'ler `/tf_static`'e, dönen joint'ler `/tf`'e gider |
+| base_footprint / base_link | Aracın zemindeki izdüşümü / gövde (aks hattı) referansı | Nav2 ve EKF taban çerçevesi base_footprint (REP-105, REP-120) |
 | ros2_control `SystemInterface` | HAL (donanım soyutlama katmanı) | — |
 | Controller (diff_drive) | Kontrol döngüsü task'ı (kinematik + odometri) | — |
 | Odometri | Encoder/hall'dan konum entegrasyonu | Kayma ve entegrasyon hatası birikir |
@@ -34,7 +37,7 @@ Bu proje bir yandan da öğrenme yolculuğu. Burada: (1) sözlük, (2) hangi gö
 | Görev | Öğreneceğin kavramlar |
 |---|---|
 | T-001–T-005 | colcon, ament_cmake, paket yapısı, msg/srv/action tanımlama, QoS, parametre doğrulama |
-| T-006 | URDF/xacro, TF ağacı, robot_state_publisher, RViz |
+| T-006 | URDF/xacro, TF ağacı, robot_state_publisher, REP-103/105, Foxglove 3D (RViz yerine) |
 | T-010–T-012 | Seri protokol tasarımı, ros2_control mimarisi, diff-drive kinematiği, odometri kalibrasyonu |
 | T-014, T-018 | Güvenlik mimarisi, watchdog, durum makinesi, diagnostics |
 | T-016 | Sensör sürücüleri, remap, QoS uyumluluğu, statik TF |

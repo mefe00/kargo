@@ -126,3 +126,39 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
   `profiles/dev_proto_v0.yaml`'da `sensors.lidar.driver: TBD` satırını `rplidar_ros` yap, komutu
   tekrar çalıştır: hata listesinden o satırın düştüğünü gör (sonra geri al). Bonus:
   `limits:` altına `max_liner_mps: 0.3` yaz → yazım hatası **hata** olarak yakalanır.
+
+## 2026-11-20 · T-006 — Profilden üretilen URDF ve TF (kargo_description)
+- Kavram: **URDF = robotun mekanik "device tree"si, TF = ondan çıkan dönüşüm zinciri.** Device tree
+  çevre birimlerinin adresini nasıl tarif ediyorsa, URDF her parçanın (teker, lidar, kamera) gövdeye
+  göre yerini tarif eder. robot_state_publisher bunu okuyup her çerçevenin konumunu TF'e yazar.
+  Sabit parçalar bir kez `/tf_static`'e, dönen tekerler sürekli `/tf`'e gider.
+- Kavram: **Şablon + değişken.** xacro dosyasında hiç sayı yok; ölçüler profilde. PCB
+  benzetmesiyle: şematik şablon, profil BOM ve ölçü tablosu, `sensor_models.yaml` de footprint
+  kütüphanesi (D435i'nin IMU noktası gibi veri sayfası sabitleri). Gerçek ölçü gelince yalnızca
+  `dev_proto_v0.yaml` doldurulur, kod değişmez.
+- Kavram: **REP-103/105.**
+  - Eksenler: x ileri, y sol, z yukarı. Kamera optik çerçevelerinde z ileri, x sağ, y aşağı.
+  - Zincir: map → odom → base_footprint → base_link → sensörler.
+  - base_footprint'i taban seçtik, çünkü 2B navigasyon zemin düzleminde düşünür: engel yüksekliği,
+    footprint ve çarpışma poligonları "yerden" ölçülür.
+  - base_link'i aks hattına koyduk, çünkü skid-steer'in dönme merkezi orası.
+  - Alternatif base_link'i taban yapmaktı; reddettik, çünkü teker yarıçapı değişince engel filtresi
+    eşikleri de değişmek zorunda kalırdı.
+- Kavram: **Dönüşüm birleştirme.** IMU kameranın içinde; kameranın aracın neresinde ve ne kadar eğik
+  durduğu ile IMU'nun kamera içindeki yeri çarpılınca `imu_link` bulunur. Bu yüzden imu_link de
+  kamera gibi 15° eğik. Bunu bilmeyen bir eğim algılayıcısı düz zeminde 15° görür (güvenlik
+  incelemesi, T-018 notu).
+- Güvenlik incelemesinin dersi: **görüntüleme aracı da araca dokunabilir.**
+  - Gerçek sürüş eklentisi URDF'e yalnızca tam doğrulanmış yapılandırmadan girer. Görüntüleme
+    URDF'inde `<ros2_control>` bloğu hiç yok.
+  - display, araç yığını çalışırken açılmayı reddeder; yoksa ikinci robot_state_publisher
+    lidar'ın yerini sessizce değiştirebilirdi.
+- Kavram: **Keşif (discovery) süresi.** DDS'te yeni bir düğüm diğerlerini anında görmez. Jetson'da
+  çalışan bir düğümün görülmesi 0.23–3.03 s sürdü. "Kimse yok" demek için 3.5 s beklemek gerekti.
+- Alıştırma:
+  1. `ros2 launch kargo_bringup display.launch.py profile:=sim foxglove:=true` ile modeli Foxglove'da
+     aç (ayarlar `src/platform/kargo_description/README.md`).
+  2. `profiles/sim.yaml`'da `track_width_m: 0.50` değerini `0.60` yap, `colcon build
+     --packages-select kargo_config` sonra launch'ı yeniden başlat. Tekerlerin dışa açıldığını gör,
+     `ros2 run tf2_ros tf2_echo base_footprint wheel_front_left_link` ile y = 0.30'u doğrula.
+  3. Değeri geri al.

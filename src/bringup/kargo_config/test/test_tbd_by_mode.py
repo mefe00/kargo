@@ -65,6 +65,14 @@ def test_filling_the_profile_is_all_hardware_integration_needs():
         **{
             'mechanics.wheel_radius_m': 0.0825,
             'mechanics.track_width_m': 0.5,
+            # URDF geometry (ADR-0010): needed wherever TF geometry is consumed.
+            'mechanics.wheelbase_m': 0.4,
+            'mechanics.wheel_width_m': 0.05,
+            'mechanics.body_size_m': [0.7, 0.42, 0.25],
+            'mechanics.body_center_x_m': 0.0,
+            'mechanics.body_ground_clearance_m': 0.05,
+            'compartment.mount.xyz': [-0.05, 0.0, 0.12],
+            'compartment.size_m': [0.4, 0.34, 0.18],
             'sensors.lidar.revision': 'R5',
             'sensors.lidar.mount.xyz': [0.2, 0.0, 0.3],
             'sensors.depth_camera.mount.xyz': [0.3, 0.0, 0.4],

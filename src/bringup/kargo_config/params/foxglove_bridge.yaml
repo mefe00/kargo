@@ -1,0 +1,24 @@
+# =============================================================================
+# foxglove_bridge — salt izleme, yalnızca localhost (ADR-0009, docs/09 §2).
+# Laptop SSH tüneliyle bağlanır: ssh -N -L 8766:127.0.0.1:8766 <kullanıcı>@<jetson-ip>
+# Yazma yetkileri (clientPublish, parameters, services) T-052'de deadman ile açılır; o zamana kadar
+# kapalı. Test: kargo_bringup/test/test_foxglove_bridge_params.py
+# =============================================================================
+/**:
+  ros__parameters:
+    address: 127.0.0.1           # kampüs ağına açılmaz; köprünün varsayılanı 0.0.0.0'dır, KULLANMA
+    port: 8766                   # bu Jetson'da 8765'i başka bir servis kullanıyor (docs/09)
+    capabilities: [connectionGraph, assets]   # assets: ileride mesh (package://) için (ADR-0009)
+    # PIN taşıyan ad alanları (/access/, /hmi/keypad/; docs/05 §5, Credential.msg, KeyEvent.msg) ve
+    # gizli adlar (/_ ile başlayan bileşen: servis/aksiyon introspection _service_event topic'leri
+    # istek içeriğini, ör. teslim kodunu, düz metin taşır) köprüye hiç çıkmaz.
+    topic_whitelist: ['^(?!/access/|/hmi/keypad/|.*/_).*$']
+    include_hidden: false
+    # Yalnızca paket içindeki görsel/model dosyaları (köprü varsayılanı; burada sabitlendi).
+    asset_uri_allowlist: ['^package://(?:[-\w%]+/)*[-\w%.]+\.(?:dae|fbx|glb|gltf|jpeg|jpg|mtl|obj|png|stl|tif|tiff|urdf|webp|xacro)$']
+    # Yetki kapalı olsa da: hiçbir şeyle eşleşmeyen desen (boş liste parametre olarak yüklenemez).
+    client_topic_whitelist: ['(?!)']
+    service_whitelist: ['(?!)']
+    param_whitelist: ['(?!)']
+    remote_access: false         # Foxglove bulut uzaktan erişimi kapalı
+    # use_sim_time launch dosyasından verilir (display: false; sim'de robot.launch.py profile göre).

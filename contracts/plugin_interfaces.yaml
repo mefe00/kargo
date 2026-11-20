@@ -16,6 +16,10 @@ extension_points:
     package: kargo_hardware
     selected_by: profile.drive.hardware_plugin
     contract: "command: velocity (rad/s) per wheel joint; state: velocity (+position) per wheel joint"
+    sign: >-
+      Her teker joint'inde pozitif rad/s = araç +x (ileri) yönünde yuvarlanır, sol ve sağ tarafta
+      aynı (URDF axis 0 1 0, ADR-0010). Kart kanal yönü (invert, feedback işareti) eklentinin içinde
+      çözülür; ROS tarafı bu işareti görür. Tezgah kontrolü: T-011.
     implementations:
       - {name: kargo_hardware/HoverboardUartSystem, status: planned, phase: P1, task: T-011}
       - {name: kargo_hardware/CanFdMotorSystem, status: future, phase: P8, task: T-082, notes: "Kullanıcının STM32G431 + CAN-FD BLDC sürücüsü"}
@@ -47,6 +51,7 @@ extension_points:
     implementations:
       - {name: "D435i dahili IMU (realsense2_camera, unite_imu_method)", status: planned, phase: P1}
       - {name: "ECU IMU (kargo_link_bridge)", status: future, phase: P8}
+      - {name: "Pixhawk uçuş kontrolcüsü IMU'su (ayrı kart: sensors.imu.mount)", status: option, notes: "MVP ara çözümü adayı (Q-16)"}
       - {name: "Gazebo imu sensörü", status: planned, phase: P2}
 
   - id: keypad_input

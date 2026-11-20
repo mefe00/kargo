@@ -27,6 +27,12 @@ mechanics:
   wheel_radius_m: TBD          # Q-07 — 6.5" hoverboard tekeri için ~0.0825 civarı, ÖLÇ
   track_width_m: TBD           # sol-sağ teker temas merkezleri arası
   wheelbase_m: TBD             # ön-arka aks arası
+  wheel_width_m: TBD           # Q-07 — lastik genişliği (6.5" hoverboard ~0.05)
+  body_size_m: [TBD, TBD, TBD] # Q-07 — gövde kutusu [boy x, en y, yükseklik z]; URDF görseli
+  body_center_x_m: TBD         # Q-07 — gövde kutusu merkezi base_link'in ne kadar önünde (+x)
+  body_ground_clearance_m: TBD # Q-07 — gövde altının yerden yüksekliği
+  # Montaj konumları (sensors.*.mount, compartment.mount) base_link'e göredir: base_link dört
+  # tekerin ortasında, aks hattında (ADR-0010). Ölçerken z = yerden yükseklik − wheel_radius_m.
   mass_kg: TBD
   max_payload_kg: 10
   footprint_m:                 # base_link merkezli poligon, saat yönü tersine — TBD ölç
@@ -111,8 +117,8 @@ sensors:
     imu: {enabled: true, unite: linear_interpolation}
 
   imu:
-    source: depth_camera       # depth_camera | ecu | none
-    frame_id: imu_link
+    source: depth_camera       # MVP: D435i dahili IMU. Seçenekler: ecu (nihai araç) | none; Pixhawk adayı (Q-16)
+    frame_id: imu_link         # D435i içindeyken imu_link pozu kameradan hesaplanır; ayrı kartta `mount:` ister
 
   gnss: {enabled: false}
   range_sensors: []
@@ -125,6 +131,8 @@ perception:
     rate_hz: 10
 
 compartment:
+  mount: {xyz: [TBD, 0.0, TBD], rpy: [0.0, 0.0, 0.0]}   # Q-07 — compartment_link = hazne iç hacminin merkezi
+  size_m: [TBD, TBD, TBD]      # Q-07 — hazne iç ölçüsü [boy, en, yükseklik]
   lock:
     backend: kargo_drivers/JetsonGpioLock
     gpio_chip: TBD             # libgpiod chip adı

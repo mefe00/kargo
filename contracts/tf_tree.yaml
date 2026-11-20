@@ -54,10 +54,50 @@ transforms:
 frames:
   map: "Sahadaki sabit harita çerçevesi (bölge başına ayrı harita olabilir — P8)"
   odom: "Sürekli, sıçramasız; uzun vadede kayar"
-  base_footprint: "base_link'in zemin izdüşümü; Nav2 robot_base_frame"
-  base_link: "Gövde merkezi; x ileri, y sol, z yukarı"
+  base_footprint: >-
+    base_link'in zemin izdüşümü (z = 0 zemin düzlemi). Nav2 robot_base_frame, EKF base_link_frame,
+    diff_drive_controller base_frame_id (ADR-0010). URDF'in kök link'i.
+  base_link: >-
+    Dört teker temas noktasının ortası (x: dingiller arası orta, y: sol-sağ orta), teker aks hattı
+    yüksekliğinde (base_footprint'ten z = mechanics.wheel_radius_m). x ileri, y sol, z yukarı (ADR-0010).
   optical_frames: "z ileri, x sağ, y aşağı (kamera konvansiyonu)"
 
+# Profildeki montaj konumları (sensors.*.mount, compartment.mount) base_link'e göredir:
+# xyz [m], rpy [rad] (sabit eksen roll-pitch-yaw, URDF ile aynı). Ölçerken: z = yerden yükseklik
+# - wheel_radius_m. Kameranın montajı camera_link içindir (D435i: sol kızılötesi/derinlik orijini).
+mount_reference: base_link
+
+# URDF'in (robot_state_publisher) yayınladığı çerçeveler: çocuk -> ebeveyn. Makine okur:
+# kargo_bringup testi profilden üretilen URDF'i bununla birebir karşılaştırır (T-006).
+# Profilde kapalı bir sensörün (enabled: false) çerçeveleri URDF'te yer almaz.
+robot_frames:
+  base_link: base_footprint
+  wheel_front_left_link: base_link
+  wheel_front_right_link: base_link
+  wheel_rear_left_link: base_link
+  wheel_rear_right_link: base_link
+  lidar_link: base_link
+  camera_link: base_link
+  camera_depth_frame: camera_link
+  camera_depth_optical_frame: camera_depth_frame
+  camera_color_frame: camera_link
+  camera_color_optical_frame: camera_color_frame
+  camera_imu_frame: camera_link
+  camera_imu_optical_frame: camera_imu_frame
+  imu_link: base_link
+  compartment_link: base_link
+
+# Sözleşmede adı ayrılmış, henüz URDF'te üretilmeyen çerçeveler.
+planned_robot_frames:
+  gnss_link: {parent: base_link, phase: P8}
+  range_front_left_link: {parent: base_link, phase: P8}
+  range_front_right_link: {parent: base_link, phase: P8}
+  range_rear_left_link: {parent: base_link, phase: P8}
+  range_rear_right_link: {parent: base_link, phase: P8}
+
+decisions:
+  - "Nav2 robot_base_frame = base_footprint (EKF ve diff_drive_controller da) — ADR-0010, T-006."
+  - "base_link teker aks hattında; profil montajları base_link'e göre — ADR-0010, T-006."
+
 decisions_pending:
-  - "base_footprint mı base_link mı Nav2 robot_base_frame olacak — T-006'da netleşir (varsayılan: base_footprint)."
   - "Çoklu bölge/harita geçişinde map çerçevesi yönetimi — P8 ADR."

@@ -20,8 +20,17 @@ Typical launch-time use (T-019)::
     from kargo_config import load_validated, all_params
     config = load_validated('sim', 'teleop', 'sim_campus')   # raises ConfigError (F-17)
     documents = all_params(config)                           # only validated configs
+    urdf_args = description_args(config)                     # URDF xacro arguments (ADR-0010)
 """
 
+from .description import (
+    check_description,
+    description_args,
+    display_args,
+    geometry_args,
+    load_display_args,
+    load_sensor_models,
+)
 from .loader import deep_merge, load_profile, load_site, Profile, Site
 from .modes import MODE_SUBSYSTEMS, MODES
 from .params import (
@@ -57,14 +66,20 @@ __all__ = [
     'Site',
     'ValidatedConfig',
     'all_params',
+    'check_description',
     'controllers_params',
     'deep_merge',
+    'description_args',
+    'display_args',
     'depth_camera_params',
     'diff_drive_controller_params',
     'ensure_valid',
+    'geometry_args',
     'lidar_params',
+    'load_display_args',
     'load_policy',
     'load_profile',
+    'load_sensor_models',
     'load_site',
     'load_validated',
     'motion_arbiter_params',

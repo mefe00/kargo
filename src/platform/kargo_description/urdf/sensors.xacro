@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<!--
+  Sensor frame macros. Mount poses come from the profile, sensor-internal geometry from
+  kargo_config/params/sensor_models.yaml (datasheet constants), both via kargo_config.description.
+  Sensor drivers publish no TF of their own: this URDF is the only source (contracts/tf_tree.yaml).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Lidar: `frame` is the scan centre; the cylinder only sketches the housing. -->
+  <xacro:macro name="lidar" params="frame xyz rpy radius length visual_xyz">
+    <joint name="${frame}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${frame}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${frame}">
+      <visual name="housing">
+        <origin xyz="${visual_xyz}" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="${radius}" length="${length}"/>
+        </geometry>
+        <xacro:insert_block name="material_sensor"/>
+      </visual>
+    </link>
+  </xacro:macro>
+
+  <!--
+    One camera stream: <prefix>_<name>_frame (body axes) and its optical child
+    <prefix>_<name>_optical_frame (z forward, x right, y down; REP-103 camera convention).
+  -->
+  <xacro:macro name="camera_stream" params="prefix name xyz rpy">
+    <joint name="${prefix}_${name}_joint" type="fixed">
+      <parent link="${prefix}_link"/>
+      <child link="${prefix}_${name}_frame"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${prefix}_${name}_frame"/>
+    <joint name="${prefix}_${name}_optical_joint" type="fixed">
+      <parent link="${prefix}_${name}_frame"/>
+      <child link="${prefix}_${name}_optical_frame"/>
+      <origin xyz="0 0 0" rpy="${-pi / 2} 0 ${-pi / 2}"/>
+    </joint>
+    <link name="${prefix}_${name}_optical_frame"/>
+  </xacro:macro>
+
+  <!-- Depth camera: <prefix>_link is the depth origin (D435i: left imager). -->
+  <xacro:macro name="depth_camera"
+               params="prefix xyz rpy depth_xyz depth_rpy color_xyz color_rpy imu_xyz imu_rpy
+                       visual_size visual_xyz">
+    <joint name="${prefix}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${prefix}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${prefix}_link">
+      <visual name="housing">
+        <origin xyz="${visual_xyz}" rpy="0 0 0"/>
+        <geometry>
+          <box size="${visual_size}"/>
+        </geometry>
+        <xacro:insert_block name="material_sensor"/>
+      </visual>
+    </link>
+    <xacro:camera_stream prefix="${prefix}" name="depth" xyz="${depth_xyz}" rpy="${depth_rpy}"/>
+    <xacro:camera_stream prefix="${prefix}" name="color" xyz="${color_xyz}" rpy="${color_rpy}"/>
+    <xacro:camera_stream prefix="${prefix}" name="imu" xyz="${imu_xyz}" rpy="${imu_rpy}"/>
+  </xacro:macro>
+
+  <!--
+    The IMU the EKF uses. Always a child of base_link (contracts/tf_tree.yaml); its pose is
+    computed from the IMU source (inside the D435i today, an ECU board later).
+  -->
+  <xacro:macro name="imu" params="frame xyz rpy">
+    <joint name="${frame}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${frame}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${frame}"/>
+  </xacro:macro>
+
+</robot>

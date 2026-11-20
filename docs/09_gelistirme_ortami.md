@@ -143,6 +143,9 @@ ros2 launch foxglove_bridge foxglove_bridge_launch.xml \
   `vehicle_host` süreci, `0.0.0.0:8765`). Kontrol: `ss -ltn | grep 876`.
 - Doğrulandı (2026-11-19): log `Started server on 127.0.0.1:8766`; `ros2 param get /foxglove_bridge
   capabilities` → `['connectionGraph', 'assets']`.
+- Aynı ayarlar artık dosyada: `kargo_config/params/foxglove_bridge.yaml` (PIN topic'leri hariç, istemci
+  yazma listeleri boş). Robot modeliyle birlikte: `ros2 launch kargo_bringup display.launch.py
+  profile:=sim foxglove:=true`; 3D panel ayarları `src/platform/kargo_description/README.md`'de.
 
 ## 3. Ağ
 

@@ -4,6 +4,7 @@
 # fiilen kapatır" sınırı. Profil aşarsa başlatma reddedilir (F-17).
 # Bu dosyanın kendisi de doğrulanır: NaN/inf, bilinmeyen anahtar → doğrulayıcı çalışmaz.
 # Kaynak etiketleri: [öneri] = kullanıcı onaylı öneri (T-005), ölçümle gözden geçirilir;
+# [onaylı tarih] = kullanıcının ayrıca açıkça onayladığı sınır;
 # [sözleşme] = contracts/topics.yaml; [F-xx] = docs/05 hata matrisi.
 # =============================================================================
 
@@ -12,8 +13,8 @@ bounds:
   safety.cmd_timeout_s: {max: 0.5}       # [öneri] F-04; 0.5 s'de 0.6 m/s ile ~0.3 m
   safety.heartbeat_hz: {min: 20}         # [sözleşme] /safety/heartbeat rate_hz.min
   drive.control_rate_hz: {min: 20}       # [sözleşme] /platform/odom/wheel rate_hz.min
-  limits.max_linear_mps: {max: 1.5}      # [öneri] projedeki en hızlı hedef araç (ecu_v1); 6.0 gibi yazım hatasını yakalar
-  limits.max_angular_rps: {max: 1.2}     # [öneri] aynı gerekçe (ecu_v1)
+  limits.max_linear_mps: {max: 1.5}      # [onaylı 2026-11-20] projedeki en hızlı hedef araç (ecu_v1); 6.0 gibi yazım hatasını yakalar
+  limits.max_angular_rps: {max: 1.2}     # [onaylı 2026-11-20] aynı gerekçe (ecu_v1)
 
 # Komut zaman aşımı en az bu kadar heartbeat periyodu sürmeli (tek gecikmiş mesaj dur-kalk yaptırmasın).
 cmd_timeout_min_heartbeat_periods: 3     # [öneri]

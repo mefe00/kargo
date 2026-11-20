@@ -44,6 +44,10 @@ GPIO_LINE = Num(integer=True, ge=0)
 FRAME = Str(pattern=FRAME_PATTERN)
 DEVICE = Str(pattern=DEVICE_PATTERN)
 VEC3 = Seq(Num(), min_len=3, max_len=3)
+SIZE3 = Seq(POSITIVE, min_len=3, max_len=3)  # box [x, y, z] in metres
+# Pose relative to base_link (contracts/tf_tree.yaml mount_reference, ADR-0010): xyz in metres,
+# rpy in radians (fixed-axis roll, pitch, yaw as in URDF). Measuring: z = height above floor
+# minus mechanics.wheel_radius_m, because base_link sits on the axle line.
 MOUNT = Map({'xyz': VEC3, 'rpy': VEC3}, required=('xyz', 'rpy'))
 RESOLUTION = Map({'width': POSITIVE_INT, 'height': POSITIVE_INT, 'fps': POSITIVE_INT})
 
@@ -149,7 +153,9 @@ _SENSORS = Map(
     {
         'lidar': _LIDAR,
         'depth_camera': _DEPTH_CAMERA,
-        'imu': Map({'source': Str(), 'frame_id': FRAME}),
+        # mount: only for an IMU on its own board (ecu, ...); an IMU inside another sensor
+        # takes that sensor's pose (plugins.Plugin.housing).
+        'imu': Map({'source': Str(), 'frame_id': FRAME, 'mount': MOUNT}),
         'gnss': Map({'enabled': Bool(), 'model': Str(), 'corrections': Str()}),
         'range_sensors': Seq(
             Map({'name': Str(pattern=ID_PATTERN), 'type': Str()}, required=('name', 'type'))
@@ -220,6 +226,13 @@ PROFILE_SCHEMA = Map(
                 'wheel_radius_m': POSITIVE,
                 'track_width_m': POSITIVE,
                 'wheelbase_m': POSITIVE,
+                'wheel_width_m': POSITIVE,
+                # Chassis box (URDF visual): [length, width, height], centred on base_link in y,
+                # its centre body_center_x_m ahead of base_link, its bottom
+                # body_ground_clearance_m above the floor (ADR-0010).
+                'body_size_m': SIZE3,
+                'body_center_x_m': Num(),
+                'body_ground_clearance_m': NON_NEGATIVE,
                 'mass_kg': POSITIVE,
                 'max_payload_kg': NON_NEGATIVE,
                 'footprint_m': Seq(Seq(Num(), min_len=2, max_len=2), min_len=3),
@@ -247,6 +260,8 @@ PROFILE_SCHEMA = Map(
         ),
         'compartment': Map(
             {
+                'mount': MOUNT,  # compartment_link = centre of the cargo space
+                'size_m': SIZE3,  # inner cargo space [length, width, height]
                 'lock': Map(
                     {
                         'backend': Str(),
