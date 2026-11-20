@@ -105,11 +105,13 @@ def _check_hoverboard(ctx: Context) -> None:
     if not isinstance(boards, list) or not boards:
         ctx.error('drive.boards', 'HoverboardUartSystem needs at least one board')
         return
-    if ctx.get('drive.firmware.flashed') is not True:
+    flashed = ctx.get('drive.firmware.flashed')
+    if flashed is not True:
         ctx.error(
             'drive.firmware.flashed',
-            'is false: boards do not run the configured firmware yet, so the protocol '
-            'will not match (flash it first, T-010a)',
+            f'is {flashed!r}, not true: boards do not run the configured firmware yet, so the '
+            'protocol will not match (flash it first, T-010a)',
+            pending=flashed is False,  # an explicit "not yet"; missing or malformed is a defect
         )
     for key in ('name', 'port'):
         values = [b.get(key) for b in boards if isinstance(b, dict)]
