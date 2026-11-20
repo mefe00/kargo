@@ -139,6 +139,27 @@ topics:
     phase: P1
     notes: "Üretici üçüncü parti; gerçek QoS contract_test ile doğrulanır."
 
+  - name: /joint_states
+    type: sensor_msgs/msg/JointState
+    qos: default_qos
+    rate_hz: {nominal: 50, min: 20}
+    producer: >-
+      ros2_control joint_state_broadcaster — TEK YAYINCI. Yalnızca display.launch.py'de (araç
+      sürülmezken) wheel_spin_demo veya joint_state_publisher (ADR-0010).
+    consumers: [robot_state_publisher, foxglove]
+    stability: stable
+    phase: P0
+    notes: "Display demoları robot.launch.py ile birlikte çalıştırılmaz: iki yayıncı = titreyen teker TF'i."
+
+  - name: /robot_description
+    type: std_msgs/msg/String
+    qos: state_latched
+    producer: "robot_state_publisher — URDF, profilden kargo_config.description ile üretilir (ADR-0010)"
+    consumers: [controller_manager, foxglove, "gz_ros2_control (P2)"]
+    stability: stable
+    phase: P0
+    notes: "Foxglove 3D panel: Custom layer → URDF → Source: Topic. Köprüde parametre yetkisi kapalı (ADR-0009)."
+
   - name: /platform/motor_states
     type: kargo_interfaces/msg/MotorStateArray
     qos: default_qos
