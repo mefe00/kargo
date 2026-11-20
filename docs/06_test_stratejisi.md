@@ -59,3 +59,40 @@ Senaryo seti (S4):
 kayıtlar (bag dosyası adı), sonuç ve aksiyonlar.
 
 MVP kabul testi: `docs/00_vizyon_ve_senaryo.md` §6 — 10 teslimattan ≥ 9'u müdahalesiz.
+
+## 6. Sürekli entegrasyon — CI (T-007)
+
+`.github/workflows/ci.yaml` her `main` / `task/**` push'unda, her PR'da ve elle (Actions →
+CI → Run workflow) koşar. Yalnızca `*.md` / `docs/` değişen push'ta koşmaz; aynı branch'e yeni push
+gelirse eski koşu iptal edilir. Makine: GitHub'ın Ubuntu 24.04 (x86_64) runner'ı, GPU ve donanım yok.
+Jetson (arm64) aynı komutları yerelde koşar; mimari farkı böyle kapanır (ADR-0001).
+
+| İş | Ne yapar | Kırmızıysa |
+|---|---|---|
+| **Static checks** | `pre-commit run --all-files` (biçim, ruff, clang-format, YAML/XML söz dizimi, büyük dosya, özel anahtar) + `yamllint --no-warnings .` (`.yamllint.yaml`: bozuk YAML/çift anahtar/girinti hata, uzun satır yalnızca uyarı) | Yerelde `pre-commit run --all-files`; çoğu düzeltmeyi kendisi yapar |
+| **Build, test, validate** | `ros:jazzy-ros-base` container → `rosdep install` → `colcon build` (`KARGO_WITH_CUDA=OFF`) → `colcon test` + `colcon test-result --verbose` → `validate_all` → `clang-tidy` | Log'da ilk `FAILED`/`DEFECT`/`error:` satırı; test logları "colcon-logs" artifact'ında (7 gün) |
+
+### Profil kapısı: `validate_all`
+
+```bash
+ros2 run kargo_config validate_all --config-dir src/bringup/kargo_config
+```
+
+Her aktif profili ve her sahayı her modda doğrular. Her satır üç durumdan biri:
+
+- **READY** — bu mod başlatılabilir.
+- **WAITING (N pending)** — yalnızca "henüz yok" hataları: ölçülecek `TBD`, flaşlanacak firmware,
+  takılacak E-stop (`planned_*`), çıkarılacak harita/maske. **CI bunları kabul eder**
+  (dev_proto_v0 donanım gelene kadar böyle kalır); **launch yine reddeder** (F-17 gevşemez).
+- **DEFECT** — yanlış değer: tip, sınır, eksik anahtar, bilinmeyen anahtar (yazım hatası), kural
+  ihlali, okunamayan YAML. **CI kırmızı.**
+
+Taslak profiller (`status: draft`) yalnızca yüklenir (YAML ve `extends` zinciri), doğrulanmaz.
+Hangi alanın hangi modu bloke ettiği: `validate --profile <id> --mode bench --checklist`.
+
+### Bütçe ve sınırlar
+
+- Repo private: GitHub Free ayda **2000 dakika** verir. Ölçülen koşu süresi: backlog T-007 notu.
+- `ament_cppcheck` Ubuntu 24.04'teki cppcheck 2.13 yüzünden atlanır (T-004); statik analizi
+  CI'daki `clang-tidy` adımı yapar (`.clang-tidy`, uyarılar hata sayılır).
+- S4 Gazebo senaryoları CI'da yok (ağır); T-020 sonrası ayrı/elle tetiklenen iş olarak eklenecek.

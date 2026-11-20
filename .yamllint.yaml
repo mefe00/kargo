@@ -1,0 +1,24 @@
+# KARGO yamllint (T-007): broken YAML fails, layout preferences only warn.
+# Run from the repo root: `yamllint .` (warnings are printed, errors fail the run).
+extends: default
+
+ignore: |
+  build/
+  install/
+  log/
+  .venv/
+  firmware/hoverboard_foc/
+
+rules:
+  document-start: disable          # no leading `---` in our files
+  line-length:
+    max: 100
+    level: warning                 # long Turkish comments are not a defect
+  truthy:
+    check-keys: false              # GitHub Actions uses `on:` as a key
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation:
+    level: warning
+  colons:
+    max-spaces-after: -1           # profiles align values in columns
