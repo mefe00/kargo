@@ -162,3 +162,30 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
      --packages-select kargo_config` sonra launch'ı yeniden başlat. Tekerlerin dışa açıldığını gör,
      `ros2 run tf2_ros tf2_echo base_footprint wheel_front_left_link` ile y = 0.30'u doğrula.
   3. Değeri geri al.
+
+## 2026-11-20 · T-007 — CI: GitHub Actions ile otomatik derleme ve test
+
+- Kavram: **Sürekli entegrasyon (CI).** Her push'ta bulutta temiz bir Ubuntu 24.04 + Jazzy makinesi
+  açılır, repoyu sıfırdan kurar, derler, testleri koşar. "Benim makinemde çalışıyordu" sorununu
+  yakalar. Gömülü benzetmesi: her firmware commit'inden sonra kendiliğinden koşan bir test tezgâhı,
+  ama donanım yerine mock var.
+- Kavram: **"Henüz yok" ile "yanlış" farklı şeylerdir.**
+  - dev_proto_v0'daki `TBD`'ler bir hata değil, donanım gelince doldurulacak listedir. CI onları
+    kabul eder (WAITING).
+  - `max_linear_mps: fast` gibi yanlış bir değer ise kusurdur (DEFECT). CI kırmızı olur.
+  - Aracı başlatırken ikisi de reddedilir. Güvenlik kapısı gevşemedi, yalnızca CI'ın neye
+    kızacağı netleşti.
+- Neden container (`ros:jazzy-ros-base`)? ROS'un hazır kurulu olduğu resmi imaj kullanıldı. Böylece
+  her koşu aynı başlangıçtan çıkıyor ve kurulum 1 dakikanın altında kalıyor. Alternatif
+  `setup-ros` action'ıydı; daha fazla hareketli parça demekti.
+- CI x86 üzerinde, Jetson arm64. İkisi farklı hataları yakalar: CI temiz kurulumu, Jetson gerçek
+  mimariyi.
+- clang-tidy ilk koşuda watchdog kodunda iki gereksiz kopya buldu. Statik analiz, testlerin
+  göremediği şeyleri görür.
+- Alıştırma:
+  1. `ros2 run kargo_config validate_all --config-dir src/bringup/kargo_config` çalıştır, hangi
+     modların WAITING olduğuna bak.
+  2. `profiles/sim.yaml`'da `wheel_radius_m: 0.0825` değerini `TBD` yap ve komutu tekrar çalıştır:
+     sim'in teleop satırı WAITING olur, sonuç yine OK. Sonra değeri `0.0825abc` yap: DEFECT ve
+     çıkış kodu 1 olur (`echo $?`).
+  3. Değeri geri al.

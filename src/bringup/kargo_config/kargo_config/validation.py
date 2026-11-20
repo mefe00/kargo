@@ -124,6 +124,8 @@ def _check_real_vehicle(ctx: Context) -> None:
             'safety.estop.hardware',
             f"is '{hardware}': the physical E-stop must be "
             f'installed before the first ground run (E-1); {on_ground}',
+            # 'planned_*' waits for hardware to be installed; 'none' is a wrong value.
+            pending=hardware.startswith('planned'),
         )
     if ctx.get('safety.estop.sense') == 'none':
         ctx.error(
@@ -197,6 +199,7 @@ def _check_file(ctx: Context, site: Site, path: tuple[str | int, ...], reason: s
             path,
             f'file {relative!r} does not exist in {site.label.rsplit("/", 1)[0]}/; '
             f"mode '{ctx.mode}' needs it ({reason})",
+            pending=True,  # produced later (map_saver, mask editor), not a wrong value
         )
 
 

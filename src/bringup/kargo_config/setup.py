@@ -50,6 +50,7 @@ setup(
     entry_points={
         'console_scripts': [
             'validate = kargo_config.cli:main',
+            'validate_all = kargo_config.validate_all:main',
         ],
     },
 )

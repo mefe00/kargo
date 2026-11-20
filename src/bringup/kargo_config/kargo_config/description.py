@@ -350,6 +350,7 @@ def check_description(profile: Profile) -> Report:
                 format_path(leaf),
                 f'is TBD; the {_WHAT} needs it (measure it, Q-07, or use the sim profile)',
                 profile.source_of(leaf),
+                pending=True,
             )
     return report
 

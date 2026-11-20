@@ -51,6 +51,7 @@ Launch'tan önce profil × saha × mod birleşimi kontrol edilir; hata varsa ba�
 ros2 run kargo_config validate --profile dev_proto_v0 --site lab --mode bench
 ros2 run kargo_config validate --profile dev_proto_v0 --mode bench --checklist   # TBD → hangi modu blokluyor
 ros2 run kargo_config validate --profile sim --site sim_campus --mode teleop --print-params
+ros2 run kargo_config validate_all --config-dir src/bringup/kargo_config            # CI kapısı: tüm profil × saha × mod (T-007)
 ```
 
 Çıkış kodu: `0` geçerli, `1` reddedildi, `2` hatalı komut satırı. Her hata alan yolunu ve değerin

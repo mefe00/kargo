@@ -54,14 +54,14 @@ class Context:
         value = self.get(path)
         return value is not MISSING and value is not None and not tbd_paths(value)
 
-    def error(self, path: str | PathParts, message: str) -> None:
+    def error(self, path: str | PathParts, message: str, *, pending: bool = False) -> None:
         parts = _parts(path)
-        self.report.error(format_path(parts), message, self.source_of(parts))
+        self.report.error(format_path(parts), message, self.source_of(parts), pending=pending)
 
-    def _missing(self, parts: PathParts, message: str) -> None:
+    def _missing(self, parts: PathParts, message: str, *, pending: bool = False) -> None:
         # Several subsystems can need the same field; report it once, with the first reason.
         if not self.report.has_error(format_path(parts)):
-            self.error(parts, message)
+            self.error(parts, message, pending=pending)
 
     def warning(self, path: str | PathParts, message: str) -> None:
         parts = _parts(path)
@@ -85,5 +85,5 @@ class Context:
             return False
         missing = tbd_paths(value, parts)
         for leaf in missing:
-            self._missing(leaf, f'is TBD; {needed}')
+            self._missing(leaf, f'is TBD; {needed}', pending=True)
         return not missing

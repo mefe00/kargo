@@ -36,6 +36,9 @@ class Issue:
     path: str
     message: str
     source: str | None = None  # file the value came from (profile chain or site), if known
+    # True when the value is not there *yet* (TBD to measure, firmware to flash, map to record):
+    # launch still rejects it, but CI accepts it because the files themselves are consistent.
+    pending: bool = False
 
     def render(self) -> str:
         where = f' [{self.source}]' if self.source else ''
@@ -48,13 +51,23 @@ class Report:
 
     issues: list[Issue] = field(default_factory=list)
 
-    def add(self, severity: Severity, path: str, message: str, source: str | None = None) -> None:
-        issue = Issue(severity, path, message, source)
+    def add(
+        self,
+        severity: Severity,
+        path: str,
+        message: str,
+        source: str | None = None,
+        *,
+        pending: bool = False,
+    ) -> None:
+        issue = Issue(severity, path, message, source, pending)
         if issue not in self.issues:  # the same rule can be reached from two subsystems
             self.issues.append(issue)
 
-    def error(self, path: str, message: str, source: str | None = None) -> None:
-        self.add(Severity.ERROR, path, message, source)
+    def error(
+        self, path: str, message: str, source: str | None = None, *, pending: bool = False
+    ) -> None:
+        self.add(Severity.ERROR, path, message, source, pending=pending)
 
     def warning(self, path: str, message: str, source: str | None = None) -> None:
         self.add(Severity.WARNING, path, message, source)
@@ -64,7 +77,9 @@ class Report:
 
     def extend(self, other: Report) -> None:
         for issue in other.issues:
-            self.add(issue.severity, issue.path, issue.message, issue.source)
+            self.add(
+                issue.severity, issue.path, issue.message, issue.source, pending=issue.pending
+            )
 
     def has_error(self, path: str) -> bool:
         return any(i.severity is Severity.ERROR and i.path == path for i in self.issues)
@@ -76,6 +91,16 @@ class Report:
     @property
     def warnings(self) -> list[Issue]:
         return [i for i in self.issues if i.severity is Severity.WARNING]
+
+    @property
+    def defects(self) -> list[Issue]:
+        """Errors that are wrong values, not values still waiting for hardware or a map."""
+        return [i for i in self.errors if not i.pending]
+
+    @property
+    def pending(self) -> list[Issue]:
+        """Errors that only wait for a TBD value, a firmware flash or a generated file."""
+        return [i for i in self.errors if i.pending]
 
     @property
     def ok(self) -> bool:

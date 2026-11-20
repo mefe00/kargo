@@ -39,11 +39,11 @@ def test_every_profile_and_site_loads():
 def test_active_profiles_match_the_schema_without_warnings():
     # Schema problems (unknown keys, wrong types) show up even when no mode needs the field.
     for profile_id in ('dev_proto_v0', 'sim'):
-        report = validate_profile(load(profile_id), 'bench')
-        assert not report.warnings, report.render()
-        assert not [
-            i for i in report.errors if 'TBD' not in i.message and 'flashed' not in i.path
-        ], report.render()
+        for mode in MODES:
+            report = validate_profile(load(profile_id), mode)
+            assert not report.warnings, report.render()
+            # Only "not there yet" errors (TBD, unflashed firmware, planned E-stop) may remain.
+            assert not report.defects, report.render()
 
 
 def test_unknown_profile_lists_the_available_ones():

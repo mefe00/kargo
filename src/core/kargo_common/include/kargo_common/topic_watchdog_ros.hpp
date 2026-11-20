@@ -40,7 +40,6 @@
 #include <mutex>
 #include <rclcpp/rclcpp.hpp>
 #include <string>
-#include <utility>
 
 #include "kargo_common/topic_watchdog.hpp"
 
@@ -52,11 +51,11 @@ class RosTopicWatchdog {
   template <typename NodeT>
   RosTopicWatchdog(NodeT& node, const std::string& topic, const std::string& type,
                    const rclcpp::QoS& qos, TopicWatchdog watchdog)
-      : clock_(node.get_clock()), topic_(topic), watchdog_(std::move(watchdog)) {
+      : clock_(node.get_clock()), topic_(topic), watchdog_(watchdog) {
     const rclcpp::QoS subscription_qos = rclcpp::QoS(qos).best_effort().durability_volatile();
     subscription_ = node.create_generic_subscription(
         topic, type, subscription_qos,
-        [this](std::shared_ptr<const rclcpp::SerializedMessage> /*msg*/) {
+        [this](const std::shared_ptr<const rclcpp::SerializedMessage>& /*msg*/) {
           const std::lock_guard<std::mutex> lock(mutex_);
           if (!clock_->started()) {
             return;  // sim time before the first /clock: no usable timestamp

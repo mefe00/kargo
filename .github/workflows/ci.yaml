@@ -1,0 +1,99 @@
+# KARGO CI (T-007): GPU-free, hardware-free build + test on Ubuntu 24.04 / ROS 2 Jazzy (x86_64).
+# The Jetson (arm64) runs the same commands locally; CI catches what a clean machine sees.
+# What runs and how to read a red run: docs/06_test_stratejisi.md §6.
+name: CI
+
+on:
+  push:
+    branches: [main, 'task/**']
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the older run (saves the private-repo minute budget).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static checks (pre-commit, yamllint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install linters
+        run: pip install pre-commit==4.7.0 yamllint==1.38.0
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: pre-commit (format, ruff, clang-format, YAML/XML syntax, large files, keys)
+        run: pre-commit run --all-files --show-diff-on-failure
+      - name: yamllint (contracts, profiles, sites, params, backlog; errors only)
+        run: yamllint --no-warnings .
+
+  build-test:
+    name: Build, test, validate profiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container: ros:jazzy-ros-base
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install workspace dependencies (rosdep)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends clang-tidy
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths src --ignore-src --rosdistro jazzy -y
+      - name: Build (KARGO_WITH_CUDA=OFF)
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --symlink-install --event-handlers console_cohesion+ \
+            --cmake-args -DKARGO_WITH_CUDA=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+      - name: Test
+        run: |
+          source tools/env.sh
+          colcon test --event-handlers console_cohesion+
+          colcon test-result --verbose
+      - name: Validate every profile and site in every mode
+        if: success() || failure()
+        run: |
+          source tools/env.sh
+          ros2 run kargo_config validate_all --config-dir src/bringup/kargo_config
+      - name: clang-tidy (.clang-tidy, C++ translation units of kargo packages)
+        if: success() || failure()
+        run: |
+          mapfile -t units < <(find src -path '*/kargo_*' -name '*.cpp' | sort)
+          status=0
+          for unit in "${units[@]}"; do
+            package="$(echo "${unit}" | grep -o 'kargo_[a-z_]*' | head -n 1)"
+            echo "::group::clang-tidy ${unit}"
+            clang-tidy -p "build/${package}" --quiet --warnings-as-errors='*' "${unit}" || status=1
+            echo '::endgroup::'
+          done
+          exit "${status}"
+      # Failing test output is already in the job log (console_cohesion+, test-result --verbose);
+      # the artifact is a convenience and must not fail the run (e.g. account storage quota full).
+      - name: Upload test logs
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: colcon-logs
+          path: |
+            log/latest_test
+            build/*/test_results
+          retention-days: 7
