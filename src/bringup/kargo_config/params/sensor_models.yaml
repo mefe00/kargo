@@ -1,0 +1,31 @@
+# =============================================================================
+# Sensör modeli geometrisi — modelin veri sayfası sabitleri (araç ölçüsü DEĞİL).
+# PCB'deki footprint kütüphanesi gibi: profil `sensors.<x>.model` ile buradan bir model seçer,
+# aracın kendine özgü ölçüleri (montaj yeri) profilde kalır. URDF üreteci: kargo_config/description.py
+# Eksenler: x ileri, y sol, z yukarı; xyz [m], rpy [rad]. Her model sensör çerçevesine göredir
+# (lidar: lidar_link = tarama merkezi; kamera: camera_link = derinlik orijini).
+# Yeni model: buraya ekle + kaynağını yaz; test (test_description.py) dosyayı doğrular.
+# =============================================================================
+schema_version: 1
+
+lidar:
+  rplidar_a1m8:
+    source: "Slamtec RPLIDAR A1 veri sayfası: gövde 96.8 x 70.3 x 55 mm; görsel yaklaşık"
+    # Yalnızca görsel: dönen başlığı temsil eden silindir, tarama düzleminin biraz altında.
+    visual: {radius_m: 0.035, length_m: 0.055, xyz: [0.0, 0.0, -0.0125]}
+
+depth_camera:
+  realsense_d435i:
+    source: >-
+      IntelRealSense/realsense-ros (ros2-master) realsense2_description: _d435.urdf.xacro ve
+      _d435i_imu_modules.urdf.xacro nominal değerleri. Gerçek birimin fabrika kalibrasyonu birkaç mm
+      farklı olabilir (T-016: sürücünün extrinsics topic'iyle karşılaştır).
+    # camera_link'e göre iç çerçeveler. Optik çerçeveler bunların çocuğudur (rpy -pi/2 0 -pi/2).
+    frames:
+      depth: {xyz: [0.0, 0.0, 0.0], rpy: [0.0, 0.0, 0.0]}
+      color: {xyz: [0.0, 0.015, 0.0], rpy: [0.0, 0.0, 0.0]}
+      imu: {xyz: [-0.01174, -0.00552, 0.0051], rpy: [0.0, 0.0, 0.0]}   # accel/gyro ortak noktası
+    # Ölçüm yardımı: montajı alttaki 1/4" vida deliğinden ölçtüysen camera_link = vida + bu ofset.
+    link_from_bottom_screw_xyz: [0.0106, 0.0175, 0.0125]
+    # Yalnızca görsel: 90 x 25 x 25 mm gövde; merkezi alt vida deliğinin üstünde.
+    visual: {size_m: [0.02505, 0.090, 0.025], xyz: [-0.0106, -0.0175, 0.0]}

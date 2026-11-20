@@ -31,12 +31,12 @@ hangi parametrelerle başlatılacağına karar verir. Donanım değişince **kod
 | `profile` | `id`, `description`, `status` |
 | `clock` | `use_sim_time` — gerçek donanım eklentisiyle `false`, Gazebo ile `true` zorunlu (donmuş `/clock` watchdog'ları durdurur) |
 | `compute` | Modül, JetPack, güç modu, hızlandırıcı listesi, `cuda` |
-| `mechanics` | Sürüş tipi, teker yarıçapı, iz genişliği, dingil mesafesi, kütle, footprint |
+| `mechanics` | Sürüş tipi, teker yarıçapı/genişliği, iz genişliği, dingil mesafesi, gövde kutusu (`body_size_m`, `body_center_x_m`, `body_ground_clearance_m`), kütle, footprint |
 | `limits` | Hız/ivme üst sınırları |
 | `drive` | Donanım eklentisi, controller, kontrol frekansı, teker joint'leri, kart/bus/düğüm eşlemesi, firmware ayarları, odometri çarpanları |
-| `sensors` | `lidar`, `depth_camera`, `imu`, `gnss`, `range_sensors` — her biri `enabled`, `driver/model`, bağlantı, `frame_id`, `mount` |
+| `sensors` | `lidar`, `depth_camera`, `imu`, `gnss`, `range_sensors` — her biri `enabled`, `driver/model`, bağlantı, `frame_id`, `mount` (`imu.mount` yalnızca ayrı kartlı IMU için) |
 | `perception` | Tespit backend'i, model, frekans |
-| `compartment` | `lock` ve `lid_sensor` backend'leri ve parametreleri |
+| `compartment` | `mount` + `size_m` (hazne geometrisi, `compartment_link`), `lock` ve `lid_sensor` backend'leri ve parametreleri |
 | `access` | Kimlik sağlayıcıları listesi, PIN uzunluğu, deneme sınırı |
 | `hmi` | Keypad, ekran, buzzer |
 | `safety` | E-stop, komut zaman aşımı, heartbeat, topic watchdog'ları (`timeout_s`, `recovery_s`, `reaction` üçü de zorunlu), degraded limitleri |
@@ -115,6 +115,32 @@ Sürüş eklentisi gerçek donanımsa (`HoverboardUartSystem`, `CanFdMotorSystem
 arbiter ölürse devreye giren ikinci savunma hattıdır. İvme sınırı diff_drive'a verilmez (rampa tek
 yerde, arbiter'da; ADR-0004): verilseydi control_toolbox yavaşlamayı da hızlanma değerine eşitler ve
 arbiter'ın fren rampasını yarıya indirirdi.
+
+### Montaj referansı ve URDF (`kargo_config/description.py`, ADR-0010)
+
+Bütün `mount` değerleri **base_link'e göredir**:
+- base_link dört tekerin ortasında, aks hattındadır.
+- `xyz` metre, `rpy` radyan (URDF sabit eksen roll-pitch-yaw).
+- Ölçerken: **z = yerden yükseklik − `wheel_radius_m`**.
+- Kamera montajı `camera_link` içindir (D435i'de derinlik orijini).
+
+URDF bir şablondur; ölçüleri bu profilden alır:
+- `load_description_args(profile)` xacro argümanlarını üretir.
+- Geometri alanlarından biri TBD ise hepsini tek listede reddeder.
+- Sensörün kendi iç geometrisi (D435i IMU noktası, gövde ölçüsü) `params/sensor_models.yaml`'dadır.
+  Bunlar veri sayfası sabitleridir, araç ölçüsü değildir.
+
+IMU kaynağı değiştirilebilir:
+- Kamera içindeki IMU (`depth_camera`, sim'de `gazebo_imu`) için `imu_link` pozu kameradan hesaplanır.
+- Ayrı bir kart (`ecu`, ileride Pixhawk) `sensors.imu.mount` ister.
+
+Bu geometri alanları `mapping`/`navigation`/`mission`'da zorunludur (`modes.ROBOT_DESCRIPTION`):
+TF'i EKF, tarama eşleme ve costmap kullanır. `sim.yaml`'daki NOMİNAL değerler tahmindir.
+Gerçek ölçüler `dev_proto_v0`'a girilince o satırlar silinir.
+
+```bash
+ros2 launch kargo_bringup display.launch.py profile:=sim foxglove:=true   # kargo_description/README.md
+```
 
 ### Parametre üretimi (`kargo_config/params.py`)
 
