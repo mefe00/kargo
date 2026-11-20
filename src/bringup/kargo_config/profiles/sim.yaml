@@ -68,3 +68,7 @@ hmi:
 
 safety:
   estop: {hardware: none, sense: none}
+
+# T-007 acceptance demo: deliberately broken value, this PR must turn CI red and is never merged.
+limits:
+  max_linear_mps: fast
