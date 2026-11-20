@@ -1,0 +1,8 @@
+# Test-only relaxations of the root .clang-tidy (T-007):
+# - ASSERT_TRUE(opt) guards `*opt`, but clang-tidy cannot see that gtest aborts the test.
+# - Approximate pi literals are intentional bounds in static_asserts (units_test.cpp).
+---
+InheritParentConfig: true
+Checks: >
+  -bugprone-unchecked-optional-access,
+  -modernize-use-std-numbers

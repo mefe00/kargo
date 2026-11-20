@@ -38,7 +38,7 @@ using kargo_common::TopicWatchdog;
 using kargo_common::WatchdogState;
 using namespace std::chrono_literals;
 
-constexpr char kStringType[] = "std_msgs/msg/String";
+constexpr const char* kStringType = "std_msgs/msg/String";
 
 TopicWatchdog make_core(double timeout_s = 0.3, double recovery_s = 0.0) {
   auto core = TopicWatchdog::from_seconds(timeout_s, recovery_s);

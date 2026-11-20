@@ -85,8 +85,11 @@ jobs:
             echo '::endgroup::'
           done
           exit "${status}"
+      # Failing test output is already in the job log (console_cohesion+, test-result --verbose);
+      # the artifact is a convenience and must not fail the run (e.g. account storage quota full).
       - name: Upload test logs
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: colcon-logs
