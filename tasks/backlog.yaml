@@ -204,7 +204,7 @@ tasks:
   - id: T-007
     title: "CI — GitHub Actions ile derleme ve test"
     phase: P0
-    status: todo
+    status: done
     depends_on: [T-001, T-005]
     hardware: none
     read_first: [docs/06_test_stratejisi.md]
@@ -216,7 +216,7 @@ tasks:
       - "Temiz bir PR'da CI yeşil; kasıtlı bozuk profil ile CI kırmızı"
     tests: ["CI'ın kendisi"]
     learn: [CI, sürekli doğrulama]
-    notes: "T-004'ten: ament_cppcheck, Ubuntu 24.04'teki cppcheck 2.13'ü yavaş saydığı için varsayılan atlıyor; statik analiz için CI'da clang-tidy (.clang-tidy hazır) çalıştırılmalı. Elle cppcheck: AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 ament_cppcheck include."
+    notes: "DONE 2026-11-20 (branch task/T-007-ci). .github/workflows/ci.yaml: main ve task/** push, PR, elle; yalnızca *.md/docs/ değişirse koşmaz; aynı ref'te yeni push eskisini iptal eder. İş 1 Static (ubuntu-24.04): pre-commit --all-files + yamllint --no-warnings . (.yamllint.yaml: söz dizimi/çift anahtar/girinti hata, uzun satır uyarı; contracts/ değişmedi, ADR gerekmedi). İş 2 Build-test (container ros:jazzy-ros-base, x86_64): rosdep install, colcon build KARGO_WITH_CUDA=OFF + compile_commands, colcon test + test-result --verbose, validate_all, clang-tidy (kargo_* .cpp, uyarı=hata; T-004 notu kapandı). Ölçülen süre: Static 11 s, Build-test ~3 dk (2000 dk/ay private kotasında rahat). Profil kapısı: Issue.pending (TBD, drive.firmware.flashed=false, safety.estop.hardware=planned_*, kaydedilmemiş harita/maske) vs defect; launch iki türü de reddeder (Report.ok değişmedi, F-17). Yeni CLI `ros2 run kargo_config validate_all --config-dir src/bringup/kargo_config`: READY/WAITING/DEFECT; defect veya status dışı uyarı -> çıkış 1; yalnızca draft atlanır (deprecated de doğrulanır). test_load'daki metin eşleştirme sezgiseli report.defects ile değişti. Kabul: temiz branch yeşil (run 44677998356); kasıtlı bozuk profil PR #1 (sim.yaml limits.max_linear_mps: fast) kırmızı (run 44677386617: validate_all 'expected number, got string fast', RESULT FAILED; colcon test 52 hata), PR birleştirilmeden kapatıldı, branch silindi. clang-tidy ilk koşuda 13 bulgu: topic_watchdog_ros.hpp'de 2 (trivially-copyable std::move, değerle shared_ptr) düzeltildi, davranış aynı; testlerde gtest ASSERT korumasını göremeyen unchecked-optional-access ve std-numbers yalnızca test/.clang-tidy ile kapatıldı. safety-reviewer: doğrulayıcı ONAY (3 küçük öneri uygulandı: deprecated doğrulanır, flashed eksikse defect, sim 5 modda READY testi + pending-only launch reddi testi), watchdog başlığı ONAY. Testler: 454 test 0 hata (10 skip = T-004 cppcheck). AÇIK: (1) GitHub hesabının artifact depolama kotası dolu ('Artifact storage quota has been hit'); log yükleme continue-on-error, test çıktısı zaten job log'unda; kullanıcı eski artifact'ları silerse düzelir. (2) CI x86, Jetson arm64: mimari parite yerel koşuyla (ADR-0001). (3) S4 Gazebo senaryoları CI'da yok -> T-020 sonrası ayrı iş. (4) CI READY->WAITING gerilemesini yakalamaz (ör. ölçülmüş dev_proto_v0 değeri tekrar TBD yapılırsa); sim için test var, gerçek profil için T-019 contract_test sırasında değerlendirilecek. (5) ROS'un kendi CMake uyarıları (gtest_vendor, rcutils dl) bizim koddan değil."
 
   # ===================================================================== P1
   - id: T-010a
