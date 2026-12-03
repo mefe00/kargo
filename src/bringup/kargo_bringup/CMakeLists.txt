@@ -14,7 +14,7 @@ if(BUILD_TESTING)
   # ENV, not APPEND_ENV, for the contracts dir: APPEND_ENV joins values with a path separator.
   find_package(ament_cmake_pytest REQUIRED)
   get_filename_component(kargo_contracts_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../../contracts" ABSOLUTE)
-  foreach(test_name test_robot_description test_foxglove_bridge_params test_display_preflight)
+  foreach(test_name test_robot_description test_foxglove_bridge_params test_display_preflight test_sensors_launch)
     ament_add_pytest_test(${test_name} test/${test_name}.py
       ENV "KARGO_CONTRACTS_DIR=${kargo_contracts_dir}"
       TIMEOUT 120

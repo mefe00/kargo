@@ -118,9 +118,9 @@ def test_load_validated_raises_with_every_error_path():
     message = str(caught.value)
     assert "configuration rejected: profile 'dev_proto_v0', mode 'bench'" in message
     for path in (
-        'sensors.lidar.driver',
+        'drive.firmware.flashed',
         'safety.estop.sense_gpio_chip',
         'safety.estop.sense_line',
     ):
         assert path in message
-    assert error_paths(caught.value.report) >= {'sensors.lidar.driver'}
+    assert error_paths(caught.value.report) >= {'safety.estop.sense_gpio_chip'}

@@ -208,3 +208,22 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
   1. `tools/udev/install.sh --inspect` çalıştırıp bağlı cihazların `id_path` değerlerini gör.
   2. `ls -la /dev/kargo/` ve `udevadm info -q property -n /dev/kargo/lidar | grep ID_MM` çıktısını
      kontrol et.
+
+## 2026-12-04 · T-016 — Lidar + RealSense D435i, Composable Container ve Optik→REP-103 IMU
+
+- Kavram: **Kamera optik çerçevesi vs REP-103 gövde çerçevesi.** Kameralar görüntüyü `z` ileri,
+  `x` sağ, `y` aşağı (`optical_frame`) eksenlerinde üretir; robotik/EKF ise `x` ileri, `y` sol,
+  `z` yukarı (REP-103) ister. D435i düz dururken optik çerçevede yerçekimi tepkisi `y = -9.81 m/s²`
+  görünür; `kargo_drivers::ImuOpticalToRep103` düğümü vektörleri ve `3×3` kovaryans matrislerini
+  `imu_link`'e (`z = +9.81 m/s²`) çevirir.
+- Kavram: **Composable node (intra-process) vs süreç yalıtımı.** `realsense2_camera` ile 200 Hz
+  IMU dönüştürücüsü aynı `sensors_container` sürecinde paylaşımlı bellek pointer'ıyla (sıfır kopya)
+  konuşur. Ancak `rplidar_node` canlı testte `Q-14` seri takılması yaşayınca aynı container'daki
+  kamerayı da blokladı — bu yüzden lidar'ı ayrı sürece aldık (gömülü benzetmesi: yüksek bantlı
+  DMA hattı aynı çekirdekte paylaşılır, kararsız çevre birimi ise ayrı watchdog alanında yalıtılır).
+- Kavram: **MCAP bag kaydı.** Sensörleri bir kez 60 sn kaydedip (`bags/20261204_T-016_sensors`)
+  sonraki tüm SLAM/algılama/watchdog testlerini donanım bağlı olmadan tekrar oynatabiliriz.
+- Alıştırma:
+  1. `ros2 bag play bags/20261204_T-016_sensors` çalıştırıp başka bir terminalde
+     `ros2 topic hz /sensors/imu/data` ve `ros2 topic echo --once /sensors/imu/data` ile kayıtlı
+     verinin canlı sensör gibi aktığını gör.

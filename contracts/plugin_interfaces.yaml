@@ -31,7 +31,7 @@ extension_points:
     produces: /sensors/lidar/scan
     selected_by: profile.sensors.lidar.driver
     implementations:
-      - {name: "RPLIDAR A1M8 ROS 2 sürücüsü (rplidar_ros veya sllidar_ros2 — T-016'da seçilir)", status: planned, phase: P1}
+      - {name: "rplidar_ros (RPLIDAR A1M8, isolated node — ADR-0011)", status: implemented, phase: P1, task: T-016}
       - {name: "Gazebo gpu_lidar + ros_gz_bridge", status: planned, phase: P2}
       - {name: "Derinlikten sanal tarama (depthimage_to_laserscan)", status: option, notes: "Nihai araç yalnızca kamera seçerse"}
       - {name: "Dış mekân lidarı (model açık, Q-11)", status: future, phase: P8}
@@ -41,7 +41,7 @@ extension_points:
     produces: [/sensors/depth/image, /sensors/depth/camera_info, /sensors/color/image, /sensors/color/camera_info]
     selected_by: profile.sensors.depth_camera.driver
     implementations:
-      - {name: realsense2_camera, status: planned, phase: P1}
+      - {name: "realsense2_camera (apt, composable node — ADR-0011)", status: implemented, phase: P1, task: T-016}
       - {name: "Gazebo rgbd_camera + ros_gz_bridge", status: planned, phase: P2}
 
   - id: imu_source
@@ -49,7 +49,7 @@ extension_points:
     produces: /sensors/imu/data
     selected_by: profile.sensors.imu.source
     implementations:
-      - {name: "D435i dahili IMU (realsense2_camera, unite_imu_method)", status: planned, phase: P1}
+      - {name: "depth_camera (D435i dahili IMU + kargo_drivers/ImuOpticalToRep103 — ADR-0011)", status: implemented, phase: P1, task: T-016}
       - {name: "ECU IMU (kargo_link_bridge)", status: future, phase: P8}
       - {name: "Pixhawk uçuş kontrolcüsü IMU'su (ayrı kart: sensors.imu.mount)", status: option, notes: "MVP ara çözümü adayı (Q-16)"}
       - {name: "Gazebo imu sensörü", status: planned, phase: P2}

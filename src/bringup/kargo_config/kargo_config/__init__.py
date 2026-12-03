@@ -38,6 +38,7 @@ from .params import (
     controllers_params,
     depth_camera_params,
     diff_drive_controller_params,
+    imu_adapter_params,
     lidar_params,
     motion_arbiter_params,
 )
@@ -75,6 +76,7 @@ __all__ = [
     'diff_drive_controller_params',
     'ensure_valid',
     'geometry_args',
+    'imu_adapter_params',
     'lidar_params',
     'load_display_args',
     'load_policy',

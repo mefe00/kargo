@@ -23,6 +23,7 @@ from kargo_config import (
     depth_camera_params,
     diff_drive_controller_params,
     ensure_valid,
+    imu_adapter_params,
     lidar_params,
     load_validated,
     MODES,
@@ -139,9 +140,28 @@ def test_realsense_parameters_follow_the_profile():
     assert params['unite_imu_method'] == 2
     assert params['publish_tf'] is False
     assert params['enable_gyro'] is params['enable_accel'] is True
-    assert 'serial_no' not in params  # TBD serial: optional, never passed as 'TBD'
+    assert params['depth_qos'] == 'SENSOR_DATA'
+    assert params['depth_info_qos'] == 'SENSOR_DATA'
+    assert params['color_qos'] == 'SENSOR_DATA'
+    assert params['color_info_qos'] == 'SENSOR_DATA'
+    assert params['imu_qos'] == 'SENSOR_DATA'
+    assert params['serial_no'] == '233622078523'
+    tbd_serial = modified(load('dev_proto_v0'), {'sensors.depth_camera.serial': TBD})
+    assert 'serial_no' not in depth_camera_params(tbd_serial.data)  # optional: never 'TBD'
     with_serial = modified(load('dev_proto_v0'), {'sensors.depth_camera.serial': 123456789012})
     assert depth_camera_params(with_serial.data)['serial_no'] == '123456789012'
+
+
+def test_imu_adapter_parameters_follow_the_profile():
+    params = imu_adapter_params(load('dev_proto_v0').data)
+    assert params == {
+        'use_sim_time': False,
+        'source_frame': 'camera_imu_optical_frame',
+        'target_frame': 'imu_link',
+    }
+    assert imu_adapter_params(load('sim').data) is None
+    no_imu = modified(load('dev_proto_v0'), {'sensors.imu.source': 'none'})
+    assert imu_adapter_params(no_imu.data) is None
 
 
 def test_arbiter_parameters_include_site_speed_when_given():
@@ -153,7 +173,7 @@ def test_arbiter_parameters_include_site_speed_when_given():
 
 def test_bundle_depends_on_the_mode():
     bench = all_params(ensure_valid(dev_proto_for_bench(), 'bench'))
-    assert set(bench) == {'motion_arbiter', 'lidar', 'depth_camera'}  # no kinematics yet
+    assert set(bench) == {'motion_arbiter', 'lidar', 'depth_camera', 'imu_adapter'}
     assert 'controllers' in all_params(ensure_valid(load('sim'), 'teleop'))
     assert set(all_params(ensure_valid(load('sim'), 'bench'))) == {'motion_arbiter'}
 
@@ -221,7 +241,7 @@ def test_cli_rejects_with_field_paths_and_checklist():
     )
     assert code == 1
     assert 'RESULT: REJECTED' in text
-    assert 'ERROR   sensors.lidar.driver: is TBD' in text
+    assert 'ERROR   safety.estop.sense_gpio_chip: is TBD' in text
     assert 'TBD checklist' in text and 'mechanics.wheel_radius_m' in text
 
 
