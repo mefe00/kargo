@@ -1,0 +1,6 @@
+# Test-only relaxations of the root .clang-tidy (mirrors kargo_common/test/.clang-tidy).
+---
+InheritParentConfig: true
+Checks: >
+  -bugprone-unchecked-optional-access,
+  -modernize-use-std-numbers

@@ -174,6 +174,8 @@ safety:
     sense_line: TBD
     sense_active_low: true     # NC kontak: kablo koparsa da ESTOP okunur
   cmd_timeout_s: 0.25
+  state_timeout_s: 1.5         # F-20 (ADR-0012): /system/state (2 Hz) + /safety/state tazelik eşiği
+  speed_limit_floor_mps: 0.15  # ADR-0012 (N2): SpeedLimitRequest aracı durduramaz, en fazla bu tabana indirir
   heartbeat_hz: 50
   watchdogs:                   # topic → sessizlik eşiği (timeout_s) → tepki; recovery_s: veri bu süre
                                # kesintisiz gelmeden OK denmez (zorunlu, T-004 K5). Sınırlar: params/validation_policy.yaml
