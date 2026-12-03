@@ -1,0 +1,29 @@
+# KARGO persistent device names (T-015). Install: sudo tools/udev/install.sh
+#
+# Profiles name devices only as /dev/kargo/<name> (CLAUDE.md §3.2); this file is the one place
+# that maps a physical USB port to that name. Rewire a cable = edit this file, never the code.
+#
+# Every CP2102 adapter on this vehicle (RPLIDAR A1 USB board, both hoverboard TTL adapters)
+# reports the same vendor/product (10c4:ea60) and the same placeholder serial "0001", so they
+# cannot be told apart by serial: each one is matched by its USB port path (ID_PATH). Keep every
+# cable in the port listed here. Find a port: tools/udev/install.sh --inspect
+#
+# Jetson Orin Nano devkit, internal hub 3610000.usb, port paths measured 2026-12-04:
+#   usb-0:2.2  RPLIDAR A1M8 (lidar)                 verified: GET_INFO model 0x18
+#   usb-0:2.4  hoverboard front board TTL adapter   from the earlier wiring (Teslimat rules)
+#   usb-0:2.3  hoverboard rear board TTL adapter    from the earlier wiring (Teslimat rules)
+# The two hoverboard ports are not verified on this vehicle yet (boards not on the bench, T-010).
+#
+# ID_MM_DEVICE_IGNORE: ModemManager runs on the Jetson and probes new serial ports with AT
+# commands; those bytes would reach the lidar and the motor boards during their handshake.
+
+# --------------------------------------------------------------------------- serial devices
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="10c4", ENV{ID_MODEL_ID}=="ea60", ENV{ID_PATH}=="platform-3610000.usb-usb-0:2.2:1.0", SYMLINK+="kargo/lidar", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="10c4", ENV{ID_MODEL_ID}=="ea60", ENV{ID_PATH}=="platform-3610000.usb-usb-0:2.4:1.0", SYMLINK+="kargo/motor_front", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="10c4", ENV{ID_MODEL_ID}=="ea60", ENV{ID_PATH}=="platform-3610000.usb-usb-0:2.3:1.0", SYMLINK+="kargo/motor_rear", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# ---------------------------------------------------------------------- RealSense D435i
+# USB access and the IMU's iio/HID nodes come from librealsense's 99-realsense-libusb.rules
+# (installed with librealsense2; install.sh --check verifies it is present). No /dev/kargo name:
+# the camera exposes six video nodes and the ROS driver selects it by serial number
+# (sensors.depth_camera.serial), so no device path appears in any profile.

@@ -189,3 +189,22 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
      sim'in teleop satırı WAITING olur, sonuç yine OK. Sonra değeri `0.0825abc` yap: DEFECT ve
      çıkış kodu 1 olur (`echo $?`).
   3. Değeri geri al.
+
+## 2026-12-04 · T-015 — udev kuralları ve kalıcı `/dev/kargo/*` cihaz isimleri
+
+- Kavram: **udev (Linux çekirdek cihaz olay yöneticisi).** USB cihaz takıldığında çekirdek sırayla
+  `/dev/ttyUSB0`, `/dev/ttyUSB1` numarası verir; iki cihazın takılma sırası değişirse numaralar yer
+  değiştirir. Gömülü benzetmesi: sabit pin numarası yerine çalışma zamanında değişen DMA kanalı —
+  udev kuralları donanımı her zaman aynı mantıksal ada (`/dev/kargo/lidar`) bağlar.
+- Kavram: **Seri numarası vs USB port yolu (`ID_PATH`).** Ucuz CP2102 USB-UART köprülerinin çoğu
+  aynı fabrika seri numarasını (`0001`) bildirir; üç adaptörü seri numarasıyla ayıramayız. Bu yüzden
+  Jetson'ın fiziksel USB port yolunu (`platform-3610000.usb-usb-0:2.2:1.0`) eşledik. Alternatif her
+  CP2102 EEPROM'una özel seri yazmaktı; port yolu hem geri dönülebilir hem yeni adaptörde hemen
+  çalışır.
+- Gizli tuzak: **`ModemManager` ve `ID_MM_DEVICE_IGNORE=1`.** Ubuntu'da `ModemManager` yeni takılan
+  seri portlara hücresel modem sanıp `AT` komutları gönderir; bu baytlar lidar/motor protokolünü
+  bozar. Kurala `ENV{ID_MM_DEVICE_IGNORE}="1"` ekleyerek bunu kestik.
+- Alıştırma:
+  1. `tools/udev/install.sh --inspect` çalıştırıp bağlı cihazların `id_path` değerlerini gör.
+  2. `ls -la /dev/kargo/` ve `udevadm info -q property -n /dev/kargo/lidar | grep ID_MM` çıktısını
+     kontrol et.

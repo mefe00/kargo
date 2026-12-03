@@ -403,7 +403,7 @@ tasks:
   - id: T-015
     title: "udev kuralları ve kalıcı cihaz isimleri"
     phase: P1
-    status: todo
+    status: done
     depends_on: [T-002a]
     hardware: jetson
     read_first: [docs/09_gelistirme_ortami.md]
@@ -415,7 +415,7 @@ tasks:
       - "Çıkar-tak ve yeniden başlatma sonrası /dev/kargo/{lidar,motor_front,motor_rear} doğru cihazı gösterir"
     tests: ["Bench prosedürü"]
     learn: [udev, Linux cihaz yönetimi]
-    notes: ""
+    notes: "DONE 2026-12-04 (branch task/T-015-udev-rules). tools/udev/99-kargo.rules + tools/udev/install.sh (--check/--inspect/apply, idempotent, shellcheck temiz) + tools/udev/README.md oluşturuldu ve Jetson'a kuruldu (tests/bench/20261204_T-015_udev.md). CP2102 adaptörlerinin hepsi (10c4:ea60) aynı '0001' seri numarasını bildirdiği için eşleştirme fiziksel USB port yolu (ID_PATH) ile yapıldı: usb-0:2.2 -> /dev/kargo/lidar (canlı doğrulandı: GET_INFO model 0x18, root:dialout 0660), usb-0:2.4 -> /dev/kargo/motor_front, usb-0:2.3 -> /dev/kargo/motor_rear (önceki kablolamadan; hoverboard adaptörleri bağlanınca T-010'da çıkar-tak + reboot doğrulaması tekrarlanacak). Jetson'da ModemManager aktif olduğu için tüm tty kurallarına ENV{ID_MM_DEVICE_IGNORE}='1' eklendi (açılışta AT komutu gönderip lidar/motor el sıkışmasını bozmasın). RealSense D435i (8086:0b3a, serial=229123064124) için /etc/udev/rules.d/99-realsense-libusb.rules (HID/IIO dahil) doğrulandı."
 
   - id: T-016
     title: "Sensörlerin devreye alınması — lidar + RealSense"
