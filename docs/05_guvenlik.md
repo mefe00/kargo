@@ -47,23 +47,27 @@ Girdi: `/cmd_vel/teleop`, `/cmd_vel/mission`, `/cmd_vel/nav` (TwistStamped), `/s
 `/safety/state`, `/safety/speed_limit` (SpeedLimitRequest). Çıktı: `/platform/cmd_vel`.
 
 1. Sabit frekansta (ör. 50 Hz) çalışır; girdi gelmese de çıkış üretir (gerekirse sıfır).
-2. Kaynak seçimi: SystemState=MANUAL → yalnızca teleop; AUTONOMOUS → mission > nav.
+2. Kaynak seçimi (ADR-0012): SystemState=MANUAL → yalnızca teleop; AUTONOMOUS veya DEGRADED → mission > nav (DEGRADED'da teleop geçmez).
 3. Seçilen kaynağın son mesajı `cmd_timeout_s` (profil `safety.cmd_timeout_s`, bugün 0.25 s; politika ≤ 0.5 s) içinde değilse → sıfır.
 4. SafetyState ∉ {OK, SLOW} veya SystemState ∉ {MANUAL, AUTONOMOUS, DEGRADED} → sıfır. **İzin listesi:**
    `UNKNOWN` dahil tanınmayan her değer durdurur (yasaklıları saymak yerine izinlileri say).
-   SafetyState veya SystemState **hiç alınmamışsa** ya da `header.stamp` yaşı `state_timeout`'u
-   aşıyorsa (veya damga gelecekteyse, F-16) da sıfır (F-20). `state_timeout` T-014'te parametre,
-   değeri TBD; `/system/state`'in sözleşmedeki asgari 1 Hz hızıyla birlikte değerlendirilir.
-5. Hız sınırı = min(profil limiti, saha bölge limiti, DEGRADED limiti, geçerli SpeedLimitRequest'ler).
-   **SpeedLimitRequest aracı asla durduramaz:** her istek bir tabana (> 0, T-014 parametresi, değer
-   TBD) kırpılır; durdurma SafetyState ve collision monitor'ün (geometrik sensörler) işidir.
-   Geçersiz istek (validity ≤ 0, stamp = 0) atılır ve sayılır; NaN/negatif sınır taban sayılır.
+   SafetyState veya SystemState **hiç alınmamışsa** ya da `header.stamp` yaşı `state_timeout_s`'yi
+   aşıyorsa (veya damga gelecekteyse, F-16) da sıfır (F-20). `safety.state_timeout_s` profil
+   parametresidir (`dev_proto_v0`: `1.5 s`, politika `[0.5, 2.0] s`; `/system/state` değişimde hemen + `2 Hz`).
+5. Hız sınırı = min(profil limiti, saha bölge limiti, mod/DEGRADED limiti, SafetyState limiti, geçerli SpeedLimitRequest'ler).
+   **SpeedLimitRequest aracı asla durduramaz:** her istek `safety.speed_limit_floor_mps` tabanına
+   (`dev_proto_v0`: `0.15 m/s`, politika `[0.05, 0.5] m/s`) kırpılır; durdurma SafetyState ve
+   collision monitor'ün (geometrik sensörler) işidir.
+   Geçersiz istek (validity ≤ 0, stamp = 0, gelecek damga, boş source) atılır ve sayılır;
+   NaN/negatif sınır taban sayılır. Açısal hız `w_cap = max_angular_rps * (v_cap / max_linear_mps)`
+   ile orantılı sınırlanır (ADR-0012).
    Sınırlarda NaN en kısıtlayıcı değerdir: `isfinite` ile açıkça kontrol et (`std::fmin` NaN'ı yok sayar).
-6. İvme sınırı (rampa) uygulanır; **durma** yönünde rampa daha diktir (fren önceliği).
-7. Her çevrimde heartbeat yayınlar (ileride ECU MCU izler).
+6. İvme sınırı (rampa) uygulanır; **durma** yönünde rampa daha diktir (fren önceliği). `ESTOP`'ta
+   çıkış rampa beklemeden anında sıfırlanır.
+7. Her çevrimde heartbeat yayınlar (ileride ECU MCU izler) ve `/platform/cmd_vel`'i kendi `now()` damgasıyla damgalar.
 8. Döngü içinde dinamik bellek yok, istisna yok; tüm mantık saf fonksiyon olarak birim testli.
 
-Parametreler profilden `kargo_config.params.motion_arbiter_params` ile üretilir (adlar SI son ekli: `cmd_timeout_s`, `heartbeat_hz`, `max_linear_mps`, `max_angular_rps`, `max_linear_accel_mps2`, `max_linear_decel_mps2`, `max_angular_accel_rps2`, `teleop_max_linear_mps`, `degraded_max_linear_mps`, saha verilirse `site_max_linear_mps`). Düğüm bunları **varsayılansız** declare eder (T-004 K6); eksik değer başlatmayı durdurur. `state_timeout` ve SpeedLimitRequest tabanı T-014'te profile ve üreticiye eklenir. Döngü frekansı = `heartbeat_hz` (heartbeat her çevrimde yayınlanır, madde 7).
+Parametreler profilden `kargo_config.params.motion_arbiter_params` ile üretilir (adlar SI son ekli: `cmd_timeout_s`, `state_timeout_s`, `speed_limit_floor_mps`, `heartbeat_hz`, `max_linear_mps`, `max_angular_rps`, `max_linear_accel_mps2`, `max_linear_decel_mps2`, `max_angular_accel_rps2`, `teleop_max_linear_mps`, `degraded_max_linear_mps`, saha verilirse `site_max_linear_mps`). Düğüm bunları **varsayılansız** declare eder (T-004 K6); eksik değer başlatmayı durdurur. Döngü frekansı = `heartbeat_hz` (heartbeat her çevrimde yayınlanır, madde 7).
 
 ## 4. Hata matrisi (FMEA-lite)
 

@@ -227,3 +227,30 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
   1. `ros2 bag play bags/20261204_T-016_sensors` çalıştırıp başka bir terminalde
      `ros2 topic hz /sensors/imu/data` ve `ros2 topic echo --once /sensors/imu/data` ile kayıtlı
      verinin canlı sensör gibi aktığını gör.
+
+## 2026-12-04 · T-014 — `kargo_safety` v0: Default-Deny, Saf Çekirdek ve İnce Düğüm Deseni
+
+- Kavram: **Default-deny (varsayılan red) ve fail-closed.** Güvenlik katmanında bilinmeyen, eksik,
+  bayat, gelecekten damgalı ya da `NaN` içeren her veri otomatik olarak **dur (`0.0 m/s`)** üretir.
+  İstisna yalnızca güvenlik aleyhine değil lehine olabilir: örneğin zaman damgası kayık bir
+  `LEVEL_ESTOP` paketi reddedilip görmezden gelinmez; tersine fail-closed olarak derhal freni çeker.
+- Kavram: **Saf C++ çekirdek + ince ROS düğümü.** `ArbiterCore` ve `SystemStateMachine` hiçbir ROS
+  başlığı içermez; tek işleri saat/girdi alıp çıktı üretmektir. Bu sayede 0..255 arası tüm geçersiz
+  mod/seviye taramalarını, rampa eğimlerini ve saat kaymalarını ROS ağı kurmadan mikrosaniyeler
+  içinde deterministik GTest'lerle doğrulayabiliyoruz; ROS düğümleri ise yalnızca yaşam döngüsü
+  (`LifecycleNode`), kilit (`mutex`) ve abonelik/yayın bağlayıcısı olarak kalır.
+- Kavram: **Sıcak yolda sıfır dinamik bellek tahsisi ve rampa sıfırlama.** 50 Hz çalışan arbiter
+  döngüsünde `std::string`/`std::vector` ayırmamak için sabit boyutlu `std::array` yuvaları kullandık.
+  Ayrıca bir yaşam döngüsü düğümü `deactivate → activate` olduğunda eski rampa hızı bellekte
+  kalırsa araç yeniden etkinleştiği anda ani sıçrama yapabilir — bu yüzden `ArbiterCore::reset()`
+  durumu tamamen sıfırlar.
+- Ders (`safety-reviewer`): Güvenlik incelemesi, "birim testler geçti" demekle bitmeyen 11 kritik
+  kenar durumunu (ör. `LEVEL_ESTOP` aktifken `REQUEST_RESET` reddi, `deactivate` öncesi güvenli
+  durum yayını, `now()` çağrısının `mutex` içinde tutulması) yakaladı. İkinci göz olmadan güvenlik
+  kodu bitmiş sayılmaz.
+- Alıştırma:
+  1. `src/safety/kargo_safety/test/arbiter_core_test.cpp` içindeki `SweepAll256ModesAndLevelsDefaultDeny`
+     testine bak: izin verilen 3 mod (`MANUAL`, `AUTONOMOUS`, `DEGRADED`) ve 2 seviye (`OK`, `SLOW`)
+     dışındaki 65.530 kombinasyonun tamamının nasıl `0.0` ürettiğini gör.
+  2. `colcon test --packages-select kargo_safety --ctest-args -R arbiter_core_test` komutunu
+     çalıştır ve `ArbiterCore`'un ROS olmadan kaç milisaniyede doğrulandığına bak.

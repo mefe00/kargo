@@ -178,6 +178,8 @@ _SAFETY = Map(
             strict=True,
         ),
         'cmd_timeout_s': POSITIVE,
+        'state_timeout_s': POSITIVE,
+        'speed_limit_floor_mps': POSITIVE,
         'heartbeat_hz': POSITIVE,
         # T-004 review K5: recovery_s is required, never an implicit 0.
         'watchdogs': Map(

@@ -168,6 +168,8 @@ def test_arbiter_parameters_include_site_speed_when_given():
     params = motion_arbiter_params(load('sim').data, site('sim_campus').data)
     assert params['site_max_linear_mps'] == pytest.approx(0.6)
     assert params['teleop_max_linear_mps'] == pytest.approx(0.4)
+    assert params['state_timeout_s'] == pytest.approx(1.5)
+    assert params['speed_limit_floor_mps'] == pytest.approx(0.15)
     assert 'site_max_linear_mps' not in motion_arbiter_params(load('sim').data)
 
 

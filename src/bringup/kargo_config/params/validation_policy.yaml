@@ -11,6 +11,8 @@
 # Profil alanı → izin verilen aralık (min/max dahil). Her modda uygulanır.
 bounds:
   safety.cmd_timeout_s: {max: 0.5}       # [öneri] F-04; 0.5 s'de 0.6 m/s ile ~0.3 m
+  safety.state_timeout_s: {min: 0.5, max: 2.0}   # [öneri] F-20 (ADR-0012); 2 Hz /system/state tazelik penceresi
+  safety.speed_limit_floor_mps: {min: 0.05, max: 0.5}  # [öneri] ADR-0012; SpeedLimitRequest tabanı > 0
   safety.heartbeat_hz: {min: 20}         # [sözleşme] /safety/heartbeat rate_hz.min
   drive.control_rate_hz: {min: 20}       # [sözleşme] /platform/odom/wheel rate_hz.min
   limits.max_linear_mps: {max: 1.5}      # [onaylı 2026-11-20] projedeki en hızlı hedef araç (ecu_v1); 6.0 gibi yazım hatasını yakalar

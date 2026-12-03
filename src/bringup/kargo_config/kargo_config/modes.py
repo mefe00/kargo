@@ -143,6 +143,8 @@ SUBSYSTEM_NEEDS: dict[str, tuple[Need, ...]] = {
         Need(
             (
                 'safety.cmd_timeout_s',
+                'safety.state_timeout_s',
+                'safety.speed_limit_floor_mps',
                 'safety.heartbeat_hz',
                 'safety.watchdogs',
                 'safety.degraded_max_linear_mps',
@@ -219,6 +221,7 @@ def _check_safety(ctx: Context) -> None:
     # Every reduced speed goes to motion_arbiter in every mode (an operator can switch to
     # MANUAL during navigation), so these are checked whenever safety runs.
     _not_above(ctx, 'safety.degraded_max_linear_mps', 'limits.max_linear_mps')
+    _not_above(ctx, 'safety.speed_limit_floor_mps', 'safety.degraded_max_linear_mps')
     _not_above(ctx, 'limits.teleop_max_linear_mps', 'limits.max_linear_mps')
     accel, decel = ctx.get('limits.max_linear_accel_mps2'), ctx.get('limits.max_linear_decel_mps2')
     if is_number(accel) and is_number(decel) and decel < accel:

@@ -242,7 +242,13 @@ def motion_arbiter_params(
     """Return motion_arbiter limits (docs/05 section 3). Site speed is added when given."""
     what = 'motion_arbiter'
     params: dict[str, Any] = {'use_sim_time': _use_sim_time(data, what)}
-    for key in ('cmd_timeout_s', 'heartbeat_hz', 'degraded_max_linear_mps'):
+    for key in (
+        'cmd_timeout_s',
+        'state_timeout_s',
+        'speed_limit_floor_mps',
+        'heartbeat_hz',
+        'degraded_max_linear_mps',
+    ):
         params[key] = _float(data, f'safety.{key}', what)
     for key in (
         'max_linear_mps',

@@ -122,6 +122,8 @@ def test_empty_watchdog_list_is_rejected():
     'path',
     [
         'safety.cmd_timeout_s',
+        'safety.state_timeout_s',
+        'safety.speed_limit_floor_mps',
         'safety.heartbeat_hz',
         'safety.degraded_max_linear_mps',
         'limits.max_linear_mps',
@@ -144,10 +146,17 @@ def test_braking_must_not_be_softer_than_accelerating():
 
 def test_reduced_speeds_must_not_exceed_the_vehicle_limit():
     sim = modified(
-        load('sim'), {'safety.degraded_max_linear_mps': 0.9, 'limits.teleop_max_linear_mps': 0.9}
+        load('sim'),
+        {
+            'safety.degraded_max_linear_mps': 0.9,
+            'safety.speed_limit_floor_mps': 0.4,
+            'limits.teleop_max_linear_mps': 0.9,
+        },
     )
     assert 'safety.degraded_max_linear_mps' in errors(sim)
     assert 'limits.teleop_max_linear_mps' in errors(sim, 'teleop')
+    floor_above = modified(load('sim'), {'safety.speed_limit_floor_mps': 0.4})
+    assert 'safety.speed_limit_floor_mps' in errors(floor_above)
 
 
 # ------------------------------------------------------------------------------- plugins

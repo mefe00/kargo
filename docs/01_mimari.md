@@ -102,11 +102,11 @@ teleop_twist_joy (deadman tuşlu) ───────────────�
 kargo_mission (hassas yanaşma vb.) ───────────────────────────────► /cmd_vel/mission ─┤
                                                                                        ▼
         kargo_safety/motion_arbiter
-          1) öncelik: teleop > mission > nav (aktif moda göre)
-          2) tazelik: kaynağın son mesajı < cmd_timeout ise geçerli
-          3) durum kapısı: SystemState ∈ {AUTONOMOUS, MANUAL} ve SafetyState ∈ {OK, SLOW}
-          4) hız sınırı: min(profil, saha bölgesi, degraded, /safety/speed_limit önerileri)
-          5) rampa: ivme sınırı
+          1) öncelik (aktif moda göre, ADR-0012): MANUAL → yalnızca teleop; AUTONOMOUS / DEGRADED → mission > nav
+          2) tazelik: kaynağın son mesajı < cmd_timeout ise geçerli (gelecek damga reddedilir, F-16)
+          3) durum kapısı: SystemState ∈ {MANUAL, AUTONOMOUS, DEGRADED} ve SafetyState ∈ {OK, SLOW} (tazelik < state_timeout_s, F-20)
+          4) hız sınırı: min(profil, saha bölgesi, mod/degraded, SafetyState, /safety/speed_limit ≥ taban); açısal hız orantılı sınırlanır
+          5) rampa: ivme sınırı (fren daha dik; ESTOP'ta anında sıfır)
           6) heartbeat yayını (ileride MCU bu heartbeat'i izler)
                                                                                        ▼
                                                          /platform/cmd_vel (TwistStamped)
