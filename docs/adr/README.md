@@ -17,3 +17,4 @@ Durumlar: **Önerildi** · **Kabul edildi** · **Yerini aldı: NNNN** · **Redde
 | [0008](0008-jetson-mcu-protokolu-kargo-link.md) | Jetson ↔ MCU: taşıyıcıdan bağımsız `kargo_link`, MCU'da ROS yok | Önerildi |
 | [0009](0009-gelistirme-jetsonda-laptop-foxglove.md) | Geliştirme Jetson'da (SSH + tmux), laptop yalnızca Foxglove | Kabul edildi |
 | [0010](0010-govde-cerceveleri-ve-profilden-urdf.md) | Gövde çerçeveleri: base_footprint tabanı, base_link aks hattında, URDF profilden | Kabul edildi |
+| [0011](0011-sensor-suruculeri-ve-imu-cerceve-donusumu.md) | Sensör sürücüleri (`rplidar_ros`, `realsense2_camera` apt) ve IMU optik→REP-103 adaptörü | Kabul edildi |

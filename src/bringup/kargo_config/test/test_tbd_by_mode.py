@@ -38,7 +38,7 @@ def test_sim_profile_is_valid_in_every_mode(mode):
 def test_dev_proto_bench_is_rejected_naming_each_tbd_field():
     report = validate_profile(load('dev_proto_v0'), 'bench')
     assert not report.ok
-    expected = {'sensors.lidar.driver', 'safety.estop.sense_gpio_chip', 'safety.estop.sense_line'}
+    expected = {'safety.estop.sense_gpio_chip', 'safety.estop.sense_line'}
     assert expected <= error_paths(report)
     for issue in report.errors:
         if issue.path in expected:
@@ -112,11 +112,12 @@ def test_disabled_sensor_fields_are_not_required():
 
 def test_checklist_maps_each_tbd_to_the_modes_it_blocks():
     checklist = tbd_checklist(load('dev_proto_v0'))
-    assert checklist['sensors.lidar.driver'] == list(MODES)
+    assert checklist['safety.estop.sense_gpio_chip'] == list(MODES)
     assert checklist['mechanics.wheel_radius_m'] == ['teleop', 'mapping', 'navigation', 'mission']
     assert checklist['sensors.lidar.revision'] == ['mapping', 'navigation', 'mission']
     assert checklist['compartment.lock.line'] == ['mission']
-    assert checklist['sensors.depth_camera.serial'] == []  # optional: first camera found
+    with_tbd_serial = modified(load('dev_proto_v0'), {'sensors.depth_camera.serial': TBD})
+    assert tbd_checklist(with_tbd_serial)['sensors.depth_camera.serial'] == []
     sim = tbd_checklist(load('sim'))
     assert sim and not any(sim.values())  # inherited TBDs exist but no sim mode needs them
 

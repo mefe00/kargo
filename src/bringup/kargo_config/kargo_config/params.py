@@ -198,18 +198,39 @@ def depth_camera_params(data: dict[str, Any]) -> dict[str, Any] | None:
         'publish_tf': _bool(data, 'sensors.depth_camera.publish_tf', what),
         'enable_depth': True,
         'depth_module.depth_profile': f'{depth["width"]}x{depth["height"]}x{depth["fps"]}',
+        'depth_qos': 'SENSOR_DATA',
+        'depth_info_qos': 'SENSOR_DATA',
         'enable_color': bool(color['enabled']),
         'pointcloud.enable': _bool(data, 'sensors.depth_camera.pointcloud', what),
         'enable_gyro': bool(imu['enabled']),
         'enable_accel': bool(imu['enabled']),
         'unite_imu_method': _UNITE_IMU_METHOD[imu['unite']],
+        'imu_qos': 'SENSOR_DATA',
     }
     if color['enabled']:
         params['rgb_camera.color_profile'] = f'{color["width"]}x{color["height"]}x{color["fps"]}'
+        params['color_qos'] = 'SENSOR_DATA'
+        params['color_info_qos'] = 'SENSOR_DATA'
     serial = get(data, ('sensors', 'depth_camera', 'serial'))
     if isinstance(serial, str | int) and not tbd_paths(serial) and serial != 'none':
         params['serial_no'] = str(serial)  # optional: without it the first camera found is used
     return params
+
+
+def imu_adapter_params(data: dict[str, Any]) -> dict[str, Any] | None:
+    """Return ImuOpticalToRep103 parameters for a real camera-housed IMU, or None (ADR-0011)."""
+    if get(data, ('sensors', 'imu', 'source')) != 'depth_camera':
+        return None
+    if _driver(data, 'depth_camera', 'depth_camera') is None:
+        return None
+    what = 'imu_optical_to_rep103'
+    prefix = _require(data, 'sensors.depth_camera.frame_prefix', what)
+    target = _require(data, 'sensors.imu.frame_id', what)
+    return {
+        'use_sim_time': _use_sim_time(data, what),
+        'source_frame': f'{prefix}_imu_optical_frame',
+        'target_frame': str(target),
+    }
 
 
 # ----------------------------------------------------------------------------------- safety
@@ -259,7 +280,11 @@ def all_params(config: ValidatedConfig) -> dict[str, Any]:
     }
     if modes.needs_kinematics(mode):
         documents['controllers'] = controllers_params(data)
-    for label, generate in (('lidar', lidar_params), ('depth_camera', depth_camera_params)):
+    for label, generate in (
+        ('lidar', lidar_params),
+        ('depth_camera', depth_camera_params),
+        ('imu_adapter', imu_adapter_params),
+    ):
         params = generate(data)
         if params is not None:
             documents[label] = {ANY_NODE: {'ros__parameters': params}}

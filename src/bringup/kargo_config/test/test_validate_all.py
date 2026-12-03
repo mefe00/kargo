@@ -52,7 +52,7 @@ def test_tbd_unflashed_firmware_and_planned_estop_are_pending():
     report = validate_profile(load('dev_proto_v0'), 'teleop')
     assert not report.ok  # launch still refuses: pending is not "allowed to start"
     assert {
-        'sensors.lidar.driver',
+        'safety.estop.sense_gpio_chip',
         'drive.firmware.flashed',
         'safety.estop.hardware',
         'mechanics.wheel_radius_m',

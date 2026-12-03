@@ -11,14 +11,17 @@
 
   <exec_depend>kargo_config</exec_depend>
   <exec_depend>kargo_description</exec_depend>
+  <exec_depend>kargo_drivers</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclcpp_components</exec_depend>
   <exec_depend>xacro</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>joint_state_publisher</exec_depend>
   <exec_depend>foxglove_bridge</exec_depend>
-  <!-- rviz2 is optional (display.launch.py rviz:=true on a desktop machine) and deliberately not
-       a dependency: the Jetson runs headless (ADR-0009). -->
+  <!-- rviz2 (desktop only, ADR-0009) and hardware sensor drivers (rplidar_ros, realsense2_camera;
+       installed natively on the Jetson) are deliberately omitted here so GPU/hardware-free CI
+       stays on ros-base. -->
 
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_auto</test_depend>

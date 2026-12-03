@@ -47,7 +47,7 @@ packages:
     path: src/drivers/kargo_drivers
     layer: platform
     language: cpp
-    responsibility: "Hareket dışı cihazlar: matris keypad düğümü, LockBackend/LidSensorBackend temel sınıfları ve implementasyonları (libgpiod)."
+    responsibility: "Hareket dışı cihazlar ve sensör adaptörleri: D435i IMU optik→REP-103 bileşeni (ADR-0011), matris keypad düğümü, LockBackend/LidSensorBackend temel sınıfları ve implementasyonları (libgpiod)."
     depends_on: [kargo_common, kargo_interfaces]
     phase: P1
 

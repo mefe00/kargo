@@ -94,7 +94,7 @@ sensors:
     enabled: true
     model: rplidar_a1m8
     revision: TBD              # Q-02: R4 ve öncesi 6 m, R5+ 12 m
-    driver: TBD                # rplidar_ros | sllidar_ros2 (T-016)
+    driver: rplidar_ros        # ADR-0011 (T-016): resmi Jazzy apt, composable node
     port: /dev/kargo/lidar
     baud: 115200
     frame_id: lidar_link
@@ -107,7 +107,7 @@ sensors:
     enabled: true
     model: realsense_d435i
     driver: realsense2_camera
-    serial: TBD
+    serial: "233622078523"     # D435i librealsense2 seri numarası (T-016 doğrulandı)
     frame_prefix: camera
     publish_tf: false          # TF tek kaynak: URDF
     mount: {xyz: [TBD, 0.0, TBD], rpy: [0.0, 0.26, 0.0]}   # ~15° aşağı: negatif engel görünürlüğü (öneri)
