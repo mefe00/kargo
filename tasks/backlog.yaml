@@ -924,6 +924,66 @@ tasks:
     learn: [görsel odometri, GPU hızlandırmalı ROS paketleri]
     notes: ""
 
+  - id: T-065
+    title: "Mevcut algoritmaları ve modelleri yeniden değerlendir"
+    phase: P6
+    status: todo
+    depends_on: []
+    hardware: none
+    read_first: [docs/10_model_algoritma_arastirma.md, docs/06_test_stratejisi.md]
+    goal: "Mevcut sürümü kaydet, kaynak ve lisans taraması yap, adayları belirle."
+    deliverables: ["Kaynak ve karşılaştırma matrisi"]
+    acceptance:
+      - "Her model ve algoritma için kaynak, temel yöntem, seçim gerekçesi ve önceden belirlenmiş ölçütler var."
+    tests: ["Kaynak ve karşılaştırma matrisi ve kabul ölçütleri denetimi"]
+    learn: ["Deney tasarımı ve doğrulama"]
+    notes: ""
+
+  - id: T-066
+    title: "Veri ve harici GPU eğitim düzenini kur"
+    phase: P6
+    status: todo
+    depends_on: [T-065]
+    hardware: none
+    read_first: [docs/10_model_algoritma_arastirma.md, docs/06_test_stratejisi.md]
+    goal: "Sürüş bazlı veri bölmeleri ve tekrarlanabilir eğitim ortamı hazırla."
+    deliverables: ["Veri manifesti ve eğitim betikleri"]
+    acceptance:
+      - "Kopya denetimi, lisans, kapalı test ayrımı ve ikinci ortamda yeniden üretim kaydı var."
+    tests: ["Veri manifesti ve eğitim betikleri ve kabul ölçütleri denetimi"]
+    learn: ["Deney tasarımı ve doğrulama"]
+    notes: ""
+
+  - id: T-067
+    title: "Algılama ve navigasyon adaylarını karşılaştır"
+    phase: P6
+    status: todo
+    depends_on: [T-066]
+    hardware: jetson
+    read_first: [docs/10_model_algoritma_arastirma.md, docs/06_test_stratejisi.md]
+    goal: "Önceki çalışmalarla adayları aynı koşullarda kıyasla, Jetson ve Gazebo ölçümlerini kaydet."
+    deliverables: ["Karşılaştırma ve regresyon raporu"]
+    acceptance:
+      - "Tekrarlı sonuçlar, yanlış alarmlar, kaçırmalar, p95, kaynak tüketimi, görev başarısı ve hata senaryoları raporlandı."
+    tests: ["Karşılaştırma ve regresyon raporu ve kabul ölçütleri denetimi"]
+    learn: ["Deney tasarımı ve doğrulama"]
+    notes: ""
+
+  - id: T-068
+    title: "Önceki çalışmaları kanıta göre güncelle ve sahada doğrula"
+    phase: P6
+    status: todo
+    depends_on: [T-067]
+    hardware: vehicle
+    read_first: [docs/10_model_algoritma_arastirma.md, docs/06_test_stratejisi.md]
+    goal: "Her eski çalışma için karar kaydet, seçilen değişiklikleri kontrollü doğrula."
+    deliverables: ["Karar kaydı ve saha kabul raporu"]
+    acceptance:
+      - "Bağımsız gerçek veri, tezgâh ve izinli saha raporu ile kod, test, belge ve geri dönüş planı mevcut."
+    tests: ["Karar kaydı ve saha kabul raporu ve kabul ölçütleri denetimi"]
+    learn: ["Deney tasarımı ve doğrulama"]
+    notes: ""
+
   # ===================================================================== P7
   - id: T-070
     title: "Kara kutu kaydı"

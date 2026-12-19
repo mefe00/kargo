@@ -1,5 +1,11 @@
 # KARGO — Otonom Teslimat Aracı
 
+> **Model ve algoritma çalışmaları (T-065–T-068).** Yeni seçimlerden ve eski
+> çalışmaların güncellenmesinden önce [araştırma planını ve proje sahibinin
+> kontrol listesini](docs/10_model_algoritma_arastirma.md) okuyun. Kaynakları, temel yöntemle
+> karşılaştırmayı ve bağımsız test sonuçlarını kaydedin. Büyük eğitimler için
+> harici GPU, araç üzerinde çıkarım ve ölçüm için Jetson önceliklidir.
+
 Sınırlı alanlarda (kampüs, site, yerleşke) kapıya bırakılan teslimatları alıcıya taşıyan, iç ve dış
 mekânda çalışan otonom teslimat aracının yazılımı.
 

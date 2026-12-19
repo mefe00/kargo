@@ -1,5 +1,11 @@
 # 08 · Yol Haritası
 
+> **Model ve algoritma çalışmaları (T-065–T-068).** Yeni seçimlerden ve eski
+> çalışmaların güncellenmesinden önce [araştırma planını ve proje sahibinin
+> kontrol listesini](10_model_algoritma_arastirma.md) okuyun. Kaynakları, temel yöntemle
+> karşılaştırmayı ve bağımsız test sonuçlarını kaydedin. Büyük eğitimler için
+> harici GPU, araç üzerinde çıkarım ve ölçüm için Jetson önceliklidir.
+
 Görevlerin tamamı ve ayrıntıları: `tasks/backlog.yaml`. Bu dosya insan için özet.
 
 ```

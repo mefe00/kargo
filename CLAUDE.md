@@ -1,5 +1,11 @@
 # KARGO — Otonom Teslimat Aracı · Claude Code Çalışma Kılavuzu
 
+> **Model ve algoritma çalışmaları (T-065–T-068).** Yeni seçimlerden ve eski
+> çalışmaların güncellenmesinden önce [araştırma planını ve proje sahibinin
+> kontrol listesini](docs/10_model_algoritma_arastirma.md) okuyun. Kaynakları, temel yöntemle
+> karşılaştırmayı ve bağımsız test sonuçlarını kaydedin. Büyük eğitimler için
+> harici GPU, araç üzerinde çıkarım ve ölçüm için Jetson önceliklidir.
+
 > Bu dosya her oturumda otomatik yüklenir; bilerek kısa tutuldu. Ayrıntılar `docs/` altında.
 > **Kullanıcıyla Türkçe konuş.** Kod, yorum, identifier, commit mesajı, log mesajı: **İngilizce**.
 
