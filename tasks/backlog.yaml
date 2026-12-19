@@ -697,7 +697,7 @@ tasks:
   - id: T-043
     title: "Saha modeli ve station_navigator (GoToStation)"
     phase: P4
-    status: todo
+    status: in_progress
     depends_on: [T-005, T-003]
     hardware: none
     read_first: [src/bringup/kargo_config/sites/lab/site.yaml, contracts/topics.yaml]
@@ -708,7 +708,11 @@ tasks:
       - "Aksiyon iptali Nav2 hedefini iptal eder"
     tests: ["pytest: site_loader_test", "launch_testing: station_navigator_test (sim)"]
     learn: [ROS 2 aksiyonları, Nav2 costmap filtreleri]
-    notes: ""
+    notes: >-
+      2026-12-19 · Tek bölge istasyon hedefi, bilinmeyen/eşzamanlı hedef reddi,
+      Nav2 iptal aktarımı ve dropoff_a pozu sahte Nav2 ile doğrulandı.
+      T-031 haritası, tam Nav2 rotası ve filtreler bekliyor. Filtre isteyen
+      sahalar güvenli biçimde reddediliyor.
 
   - id: T-044
     title: "Gerçek araçla lab navigasyonu"

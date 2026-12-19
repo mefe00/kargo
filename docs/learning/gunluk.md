@@ -13,6 +13,15 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
 
 ---
 
+## 2026-12-19 · T-018, T-020, T-021, T-043 — Sağlık ve simülasyon
+- İzleyici ölçüm zamanı ile alınma anını ayrı tutar. Gecikmeli paket saat sıçraması sayılmamalı.
+- Kısa süreli eğim olayı zamanlayıcıyı beklemeden bildirilir. ESTOP mandalını system_state tutar.
+- Gazebo gerçek zaman oranı, simülasyonda geçen sürenin duvar saatindeki süreye bölümüdür.
+- Beş koşuda komut kesilince hakem çıkışının ve teker hızının sıfıra dönmesi sınandı.
+- İstasyon aksiyonu iptali alt Nav2 hedefine kadar gitmeli. Sahte sunucu bu zinciri sınar.
+- Alıştırma olarak test_health_monitor.py içinde LiDAR geri geldikten sonra iki saniyelik
+  toparlanma ile operatör sıfırlaması gerektiren odometri kaybını karşılaştır.
+
 ## 2026-12-19 · T-018 — LiDAR komut ve veri yönleri
 - LiDAR taramaları 7,37 Hz gelirken aynı cihazın sağlık sorguları ayrı testte 34/60 kaldı.
 - Sorgu aralığına yanıt bekleme süresi de girer. Her çevrimde yalnızca kalan süre kadar bekledik.

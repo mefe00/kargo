@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>kargo_navigation</name>
+  <version>0.0.1</version>
+  <description>Site station lookup and cancellable Nav2 goals.</description>
+  <maintainer email="131412674+mefe00@users.noreply.github.com">Mehmet Efe Öten</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>kargo_config</exec_depend>
+  <exec_depend>kargo_interfaces</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+  <test_depend>launch_testing_ament_cmake</test_depend>
+  <test_depend>launch_testing</test_depend>
+  <test_depend>launch_ros</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
