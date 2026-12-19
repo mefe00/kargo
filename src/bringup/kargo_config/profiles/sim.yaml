@@ -67,4 +67,6 @@ hmi:
   keypad: {backend: keypad_injector}   # test/sim: topic'e sahte tuş basımı
 
 safety:
+  # ASSUMPTION(T-018): synthetic fault injection only. Never use as hardware limits.
+  health: {stall_current_a: 5.0, stall_velocity_rps: 0.1, thermal_path: sim}
   estop: {hardware: none, sense: none}

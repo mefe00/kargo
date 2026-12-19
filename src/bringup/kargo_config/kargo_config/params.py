@@ -295,3 +295,39 @@ def all_params(config: ValidatedConfig) -> dict[str, Any]:
         if params is not None:
             documents[label] = {ANY_NODE: {'ros__parameters': params}}
     return documents
+
+
+def health_monitor_params(data: dict[str, Any]) -> dict[str, Any]:
+    """Build the ordered T-018 input policy. Never default unknown hardware thresholds."""
+    from .description import imu_pose, SENSOR_MODELS
+    from .loader import read_yaml, resolve_config_dir
+
+    purpose = 'health_monitor'
+    wd = _require(data, 'safety.watchdogs', purpose)
+    topics = (
+        '/sensors/lidar/scan',
+        '/sensors/depth/image',
+        '/sensors/imu/data',
+        '/platform/odom/wheel',
+        '/platform/motor_states',
+        '/safety/estop_hw',
+    )
+    if set(wd) != set(topics):
+        raise _fail('safety.watchdogs', 'unsupported or missing monitor input', purpose)
+    params = {
+        'use_sim_time': _use_sim_time(data, purpose),
+        'timeouts': [float(wd[t]['timeout_s']) for t in topics],
+        'recoveries': [float(wd[t]['recovery_s']) for t in topics],
+        'reactions': [wd[t]['reaction'] for t in topics],
+        'wheels': list(_require(data, 'drive.wheel_joints', purpose).values()),
+    }
+    for name in ('heartbeat_hz', 'tilt_estop_deg', 'degraded_max_linear_mps', 'cmd_timeout_s'):
+        params[name] = _float(data, 'safety.' + name, purpose)
+    for name in ('slow_c', 'stop_c', 'stall_current_a', 'stall_velocity_rps', 'stall_s'):
+        params[name] = _float(data, 'safety.health.' + name, purpose)
+    params['thermal_path'] = _require(data, 'safety.health.thermal_path', purpose)
+    pose = imu_pose(data, read_yaml(resolve_config_dir(None) / SENSOR_MODELS))
+    if pose is None:
+        raise _fail('sensors.imu', 'missing mounting transform', purpose)
+    params['imu_rpy'] = [float(v) for v in pose.rpy]
+    return params

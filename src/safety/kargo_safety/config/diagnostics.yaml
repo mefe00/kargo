@@ -1,0 +1,13 @@
+/**:
+  ros__parameters:
+    analyzers:
+      safety:
+        type: diagnostic_aggregator/GenericAnalyzer
+        path: Safety
+        startswith: ['kargo_safety/']
+        timeout: 2.0
+      sensors:
+        type: diagnostic_aggregator/GenericAnalyzer
+        path: Sensors
+        contains: ['realsense2_camera', 'rplidar']
+        timeout: 3.0

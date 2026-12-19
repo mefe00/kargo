@@ -152,3 +152,13 @@ launch doğrulanmamış veya taslak bir profil için parametre üretemez.
 Eksik/TBD/NaN/bool girdi varsayılan değerle doldurulmaz, `ConfigError` fırlatır. Ondalık değerler
 her zaman `float` üretilir (rclcpp, double parametreye tam sayı verilirse düğümü başlatmaz).
 `TBD` büyük/küçük harf duyarsızdır (`tbd` de TBD sayılır).
+
+### T-018 sağlık izleme
+
+`safety.health` kart ve işlemci sıcaklık sınırlarını, sıkışma süresini, akım ve
+teker hız eşiklerini ve milisantigrat sıcaklık dosyasını seçer. Simülasyonun
+sıkışma değerleri yalnız hata enjeksiyonu içindir. Gerçek profilde ölçülmeyen
+değerler TBD kalır. `health_monitor_params` eksik veya tanınmayan izleyici
+girdilerini reddeder. IMU montajı URDF ile aynı geometri hesabından gelir.
+`fault:` önekli SafetyState tetikleyicileri system_state içinde FAULT mandalını
+etkinleştirir. Operatör sıfırlaması gereklidir.

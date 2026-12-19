@@ -30,7 +30,9 @@ watchdog_bounds:
 # daha gevşek olamaz. `when`: yalnızca bu profil alanı true ise zorunlu.
 required_watchdogs:
   - {topic: /sensors/lidar/scan, when: sensors.lidar.enabled, reaction: stop,
-     max_timeout_s: 0.5, min_recovery_s: 2.0, failure: F-01}
+     max_timeout_s: 0.35, min_recovery_s: 2.0, failure: F-01}
   - {topic: /sensors/depth/image, when: sensors.depth_camera.enabled, reaction: degraded,
      max_timeout_s: 0.5, failure: F-02}
   - {topic: /platform/odom/wheel, reaction: fault, failure: F-03}
+  - {topic: /safety/estop_hw, reaction: stop, max_timeout_s: 0.3, failure: F-20}
+  - {topic: /platform/motor_states, reaction: fault, max_timeout_s: 0.3, failure: F-19}

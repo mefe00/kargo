@@ -195,6 +195,17 @@ _SAFETY = Map(
             key_pattern=TOPIC_PATTERN,
         ),
         'degraded_max_linear_mps': POSITIVE,
+        'health': Map(
+            {
+                'slow_c': POSITIVE,
+                'stop_c': POSITIVE,
+                'stall_s': POSITIVE,
+                'stall_current_a': POSITIVE,
+                'stall_velocity_rps': POSITIVE,
+                'thermal_path': Str(),
+            },
+            strict=True,
+        ),
         'tilt_estop_deg': Num(gt=0, le=90),
     },
     strict=True,

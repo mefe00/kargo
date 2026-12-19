@@ -179,12 +179,21 @@ safety:
   heartbeat_hz: 50
   watchdogs:                   # topic → sessizlik eşiği (timeout_s) → tepki; recovery_s: veri bu süre
                                # kesintisiz gelmeden OK denmez (zorunlu, T-004 K5). Sınırlar: params/validation_policy.yaml
-    /sensors/lidar/scan: {timeout_s: 0.5, recovery_s: 2.0, reaction: stop}       # F-01: "2 s kesintisiz"
+    /sensors/lidar/scan: {timeout_s: 0.35, recovery_s: 2.0, reaction: stop}       # F-01: "2 s kesintisiz"
     /sensors/depth/image: {timeout_s: 0.5, recovery_s: 1.0, reaction: degraded}  # öneri — T-018'de ölç
     /platform/odom/wheel: {timeout_s: 0.3, recovery_s: 1.0, reaction: fault}     # öneri — FAULT zaten operatör reset ister
+    /safety/estop_hw: {timeout_s: 0.3, recovery_s: 1.0, reaction: stop}
+    /platform/motor_states: {timeout_s: 0.3, recovery_s: 1.0, reaction: fault}
     /sensors/imu/data: {timeout_s: 0.3, recovery_s: 1.0, reaction: degraded}     # öneri — T-018'de ölç
   degraded_max_linear_mps: 0.3
   tilt_estop_deg: 25
+  health:
+    slow_c: 55
+    stop_c: 60
+    stall_s: 1.0
+    stall_current_a: TBD
+    stall_velocity_rps: TBD
+    thermal_path: /sys/class/thermal/thermal_zone0/temp
 
 mcu_link: {enabled: false}     # P8: ECU-lite / ECU
 

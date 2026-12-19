@@ -14,6 +14,7 @@
 
 #include "kargo_safety/system_state_node.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 
@@ -250,22 +251,28 @@ void SystemStateNode::on_safety_state(
     const Nanoseconds now_ns(stamp.nanoseconds());
     const Nanoseconds msg_stamp = stamp_to_ns(msg->header.stamp);
     const bool fresh = stamp_fresh(now_ns, msg_stamp, state_timeout_);
-    if (!fresh) {
-      // Fail-closed: still latch ESTOP on clock-skewed LEVEL_ESTOP; drop stale/future OK/SLOW.
-      if (msg->level != static_cast<std::uint8_t>(SafetyLevel::kEstop)) {
+    using Safety = kargo_interfaces::msg::SafetyState;
+    const bool critical =
+        std::any_of(msg->triggers.begin(), msg->triggers.end(),
+                    [](const auto& trigger) { return trigger.starts_with("fault:"); });
+    const bool emergency = msg->level == Safety::LEVEL_ESTOP;
+    if (!fresh || msg_stamp <= safety_stamp_) {
+      // Out-of-order reports may only strengthen an existing inhibition.
+      if (!emergency && !critical) {
         return;
       }
-      safety_level_ = msg->level;
-      safety_stamp_ = now_ns;
-      if (safety_wd_) {
-        safety_wd_->on_message(now_ns);
+      causes_.critical_fault |= critical;
+      if (emergency || safety_level_ != Safety::LEVEL_ESTOP) {
+        safety_level_ = emergency ? Safety::LEVEL_ESTOP : Safety::LEVEL_STOP;
       }
+      safety_stamp_ = std::max(safety_stamp_, now_ns);
     } else {
       safety_level_ = msg->level;
       safety_stamp_ = msg_stamp;
-      if (safety_wd_) {
-        safety_wd_->on_message(now_ns);
-      }
+      causes_.critical_fault = critical;
+    }
+    if (safety_wd_) {
+      safety_wd_->on_message(now_ns);
     }
     changed = fsm_.update_causes(causes_, effective_safety_level_locked(now_ns), now_ns);
     new_mode = fsm_.mode();
@@ -275,6 +282,9 @@ void SystemStateNode::on_safety_state(
     publish_state(stamp);
     if (new_mode == SystemMode::kEstop) {
       publish_event(stamp, kargo_interfaces::msg::SafetyEvent::SEVERITY_CRITICAL, "estop", true,
+                    reason);
+    } else if (new_mode == SystemMode::kFault) {
+      publish_event(stamp, kargo_interfaces::msg::SafetyEvent::SEVERITY_ERROR, "fault", true,
                     reason);
     } else if (new_mode == SystemMode::kDegraded) {
       publish_event(stamp, kargo_interfaces::msg::SafetyEvent::SEVERITY_WARNING, "degraded", true,

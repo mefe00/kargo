@@ -75,7 +75,7 @@ Her satır için test zorunlu (unit / launch_testing / sim / bench). `Test` süt
 
 | # | Arıza | Tespit | Tepki | Geri dönüş | Test |
 |---|---|---|---|---|---|
-| F-01 | Lidar verisi kesildi | Topic watchdog: > 0.5 s mesaj yok | STOP | Veri 2 s kesintisiz gelince OK | T-018 |
+| F-01 | Lidar verisi kesildi | Topic watchdog: 0,35 s sessizlik, toplam STOP hedefi ≤ 0,5 s | STOP | Veri 2 s kesintisiz gelince OK | T-018 |
 | F-02 | Derinlik kamerası kesildi | Watchdog: > 0.5 s | DEGRADED (hız ≤ 0.3 m/s, yalnız lidar) | Veri gelince OK | T-018 |
 | F-03 | Teker odometrisi/motor geri bildirimi kesildi | ros2_control donanım hatası / watchdog | STOP + FAULT | Operatör reset | T-011, T-018 |
 | F-04 | Komut kaynağı sustu | Arbiter `cmd_timeout` | Sıfır hız | Yeni komutla | T-014 |
@@ -94,7 +94,7 @@ Her satır için test zorunlu (unit / launch_testing / sim / bench). `Test` süt
 | F-17 | Konfigürasyon hatası (eksik/yanlış profil) | Profil doğrulayıcı başlangıçta | Başlatmayı reddet, açık hata | Düzelt | T-005 |
 | F-18 | Teker sıkıştı / motor zorlanıyor (firmware'de bloke rotor hatası kapalı) | Komut ≠ 0, ölçülen hız ≈ 0 ve DC akım yüksek > 1 s; status motor hata kodu ≠ 0 | STOP + FAULT, olay kaydı | Operatör | T-018 |
 | F-19 | Motor kartı kendini kapattı (8 dk inaktivite, aşırı sıcaklık, düşük batarya) | Geri bildirim kesildi + son status/batarya/sıcaklık değerleri | FAULT, operatöre "kartları aç" bildirimi; görev kabul edilmez | Kart gücü + reset | T-018, T-010b |
-| F-20 | health_monitor veya system_state çöktü / durumu bayat (latched son değer kalır) | Arbiter: SafetyState/SystemState hiç gelmedi veya yaşı > `state_timeout` | Sıfır hız | Taze durum gelince | T-014 |
+| F-20 | E-stop girişi sessiz (STOP), health_monitor veya system_state çöktü / durumu bayat (latched son değer kalır) | Arbiter: SafetyState/SystemState hiç gelmedi veya yaşı > `state_timeout` | Sıfır hız | Taze durum gelince | T-014 |
 
 ## 5. Hazne (compartment) kilitleri
 

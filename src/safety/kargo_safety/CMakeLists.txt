@@ -12,6 +12,9 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
 find_package(kargo_common REQUIRED)
 find_package(kargo_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -66,6 +69,13 @@ rclcpp_components_register_node(${PROJECT_NAME}_nodes
   EXECUTABLE health_monitor_v0_node
 )
 
+add_executable(health_monitor_node src/health_monitor_node.cpp)
+target_link_libraries(health_monitor_node PRIVATE kargo_common::kargo_common rclcpp::rclcpp
+  ${geometry_msgs_TARGETS} ${kargo_interfaces_TARGETS} ${sensor_msgs_TARGETS}
+  ${nav_msgs_TARGETS} ${std_msgs_TARGETS} ${diagnostic_msgs_TARGETS})
+install(TARGETS health_monitor_node DESTINATION lib/${PROJECT_NAME})
+
+install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME}_core ${PROJECT_NAME}_nodes
   EXPORT export_${PROJECT_NAME}
@@ -98,6 +108,7 @@ if(BUILD_TESTING)
   target_link_libraries(state_machine_test ${PROJECT_NAME}_core)
 
   find_package(launch_testing_ament_cmake REQUIRED)
+  add_launch_test(test/test_health_monitor.py TIMEOUT 90)
   add_launch_test(test/test_arbiter_node.py TIMEOUT 120)
 endif()
 

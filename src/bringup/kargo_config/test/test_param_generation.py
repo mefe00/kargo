@@ -253,3 +253,21 @@ def test_cli_reports_load_errors_and_bad_arguments():
     with pytest.raises(SystemExit) as caught:
         run_cli('--profile', 'sim', '--mode', 'fly')
     assert caught.value.code == 2
+
+
+def test_health_monitor_preserves_order_and_imu_mount():
+    from kargo_config.params import health_monitor_params
+
+    params = health_monitor_params(load('sim').data)
+    assert params['timeouts'] == pytest.approx([0.35, 0.5, 0.3, 0.3, 0.3, 0.3])
+    assert params['recoveries'][0] >= 2
+    assert params['reactions'] == ['stop', 'degraded', 'degraded', 'fault', 'fault', 'stop']
+    assert params['imu_rpy'] == pytest.approx([0.0, 0.26, 0.0])
+    assert len(set(params['wheels'])) == 4
+
+
+def test_health_monitor_rejects_unmeasured_hardware_thresholds():
+    from kargo_config.params import health_monitor_params
+
+    with pytest.raises(ConfigError, match='stall_current_a'):
+        health_monitor_params(load('dev_proto_v0').data)
