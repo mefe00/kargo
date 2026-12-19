@@ -9,6 +9,14 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>joy</exec_depend>
+  <exec_depend>teleop_twist_joy</exec_depend>
+  <exec_depend>python3-evdev</exec_depend>
+  <exec_depend>kargo_common</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>kargo_config</exec_depend>
   <exec_depend>kargo_description</exec_depend>
   <exec_depend>kargo_drivers</exec_depend>
@@ -27,11 +35,12 @@
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
   <test_depend>launch_testing_ament_cmake</test_depend>
+  <test_depend>kargo_safety</test_depend>
+  <test_depend>kargo_interfaces</test_depend>
+  <test_depend>lifecycle_msgs</test_depend>
   <test_depend>launch_testing</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>python3-yaml</test_depend>
-  <test_depend>rclpy</test_depend>
-  <test_depend>sensor_msgs</test_depend>
   <test_depend>std_msgs</test_depend>
   <test_depend>tf2_ros_py</test_depend>
   <test_depend>urdfdom</test_depend>

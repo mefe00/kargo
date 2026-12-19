@@ -1,0 +1,5 @@
+# Linux gamepad mapping. Verify signs and deadman with motors disconnected.
+enable_button: 4
+linear_axis: 1
+angular_axis: 0
+rate_hz: 20.0
