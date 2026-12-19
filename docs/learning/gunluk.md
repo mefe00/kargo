@@ -13,6 +13,20 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
 
 ---
 
+## 2026-12-19 · T-018 — LiDAR komut ve veri yönleri
+- LiDAR taramaları 7,37 Hz gelirken aynı cihazın sağlık sorguları ayrı testte 34/60 kaldı.
+- Sorgu aralığına yanıt bekleme süresi de girer. Her çevrimde yalnızca kalan süre kadar bekledik.
+- Ortalama hız kısa kesintileri gizleyebilir. Bu nedenle en uzun aralığı da ölçtük.
+- Tanı aracı sürüşe izin vermez ve STOP üretmez. Bu sorumluluk health_monitor ve arbiter zincirinde.
+- Alıştırma olarak yayıncı olmayan bir ROS alanında sensor_check.py çıktısındaki altı hatayı incele.
+
+## 2026-12-19 · T-017 — Giriş ve kilit zamanlaması
+- Basış ve bırakma ayrı ayrı kararlı olmalı. Tekrar eden tarama aynı basışı çoğaltmamalı.
+- Birden fazla tuş görülünce yeniden giriş için önce kararlı boş matris beklenir.
+- Kilit modelinde tekrarlanan istek darbe süresini uzatmaz.
+- Yazılımın geciktiği durumdaki fiziksel akım kesimini sahte saat kanıtlayamaz.
+- Alıştırma olarak ChordRequiresStableEmptyScanBeforeRearming testinde boş taramanın zamanını izle.
+
 ## 2026-12-19 · T-013 — Manuel sürüş girişi
 - DDS keşfi bitmeden gönderilen ilk bırakma mesajı kaybolabilir. Test önce bağlantıları bekler.
 - Deadman düğmesi basılı kaldığı sürece hareket komutuna izin verir.
