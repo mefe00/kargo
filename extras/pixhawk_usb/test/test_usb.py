@@ -93,3 +93,51 @@ def test_hotplug(tmp_path):
         node.close()
         node.destroy_node()
         rclpy.shutdown()
+
+
+def test_sender_over_serial():
+    from pathlib import Path
+    import subprocess
+    import sys
+    import threading
+
+    import yaml
+
+    master, slave = pty.openpty()
+    root = Path(__file__).resolve().parents[1]
+    cfg = yaml.safe_load((root / 'profile.yaml').read_text())
+    cfg['port'] = os.ttyname(slave)
+    rclpy.init()
+    node = Receiver(cfg)
+    try:
+        node.poll()
+        with subprocess.Popen(
+            [sys.executable, str(root / 'example.py')], stdout=subprocess.PIPE
+        ) as source:
+
+            def forward():
+                while chunk := source.stdout.read1(4096):
+                    assert os.write(master, chunk) == len(chunk)
+
+            pump = threading.Thread(target=forward)
+            pump.start()
+            end = time.monotonic() + 15
+            while time.monotonic() < end and (pump.is_alive() or node.counts['imu'] < 1000):
+                rclpy.spin_once(node, timeout_sec=0.02)
+            pump.join(timeout=1)
+            assert source.wait(timeout=1) == 0
+            assert node.counts == {
+                'imu': 1000,
+                'magnetic_field': 200,
+                'pressure': 200,
+                'temperature': 200,
+                'fix': 50,
+                'altitude_msl': 50,
+            }
+            assert node.decoder.counts['bad'] == 0
+    finally:
+        node.close()
+        node.destroy_node()
+        rclpy.shutdown()
+        os.close(master)
+        os.close(slave)
