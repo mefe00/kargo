@@ -27,6 +27,7 @@ at least 95 % answers, 1 otherwise.
 """
 
 import argparse
+import math
 import sys
 import time
 
@@ -38,6 +39,7 @@ REQ_STOP = b'\xa5\x25'
 REQ_GET_INFO = b'\xa5\x50'
 REQ_GET_HEALTH = b'\xa5\x52'
 PASS_RATIO = 0.95
+POLL_S = 0.2
 
 
 def request(ser: serial.Serial, req: bytes, size: int, wait_s: float) -> bytes:
@@ -68,9 +70,10 @@ def phase(ser: serial.Serial, motor_on: bool, seconds: float) -> float:
     marks = ''
     end = time.monotonic() + seconds
     while time.monotonic() < end:
+        started = time.monotonic()
         data = request(ser, REQ_GET_HEALTH, 10, 0.15)
         marks += '#' if len(data) == 10 and data[:2] == SYNC else '.'
-        time.sleep(0.05)
+        time.sleep(max(0.0, started + POLL_S - time.monotonic()))
     ok = marks.count('#')
     label = 'motor ON ' if motor_on else 'motor OFF'
     print(f'{label}: {ok}/{len(marks)} answered  {marks}')
@@ -83,13 +86,18 @@ def main() -> int:
     parser.add_argument('--seconds', type=float, default=8.0, help='poll time per phase')
     args = parser.parse_args()
 
-    with serial.Serial(args.port, BAUD_A1, timeout=0.02) as ser:
+    if not math.isfinite(args.seconds) or args.seconds < POLL_S:
+        parser.error('duration must allow at least one poll')
+
+    with serial.Serial(args.port, BAUD_A1, timeout=0.02, exclusive=True) as ser:
         ser.dtr = True  # motor off while reading the identity
         time.sleep(1.0)
         print(f'identity: {identity(ser)}')
-        off = phase(ser, motor_on=False, seconds=args.seconds)
-        on = phase(ser, motor_on=True, seconds=args.seconds)
-        ser.dtr = True  # leave the motor stopped
+        try:
+            off = phase(ser, motor_on=False, seconds=args.seconds)
+            on = phase(ser, motor_on=True, seconds=args.seconds)
+        finally:
+            ser.dtr = True  # also stop on interruption
 
     healthy = off >= PASS_RATIO and on >= PASS_RATIO
     print(
