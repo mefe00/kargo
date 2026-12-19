@@ -358,7 +358,7 @@ tasks:
   - id: T-013
     title: "Teleop — joystick/klavye, deadman"
     phase: P1
-    status: todo
+    status: blocked
     depends_on: [T-003]
     hardware: none
     read_first: [docs/05_guvenlik.md, contracts/topics.yaml]
@@ -371,7 +371,17 @@ tasks:
       - "Teleop hızı profil teleop_max_linear_mps'i aşamaz"
     tests: ["launch_testing: joy mesajı enjekte → beklenen TwistStamped"]
     learn: [teleop, deadman prensibi]
-    notes: ""
+    notes: >-
+      2026-12-19 · task/T-013-teleop, main 2140dac sonrası. T-003 ve T-014 done.
+      kargo_bringup/TELEOP.md, launch ve testler eklendi. Yerel ARM64 Jazzy ortamında
+      kargo_bringup derlendi, 19 giriş testi ve mevcut arbiter/state_machine ikilileri
+      13+5 geçti. Pre-commit ve seçili lint temiz. Güvenlik incelemesi koşullu,
+      özel klavye erişimi ve tek oturum kilidi eklendi. Sözleşme değişmedi.
+      BLOK: test_teleop_launch teleop_twist_joy bulunamadığı için başlayamadı,
+      joy da eksik, DDS soketleri kısıtlı. Jetson SSH ve GitHub erişimi yok.
+      Jetson/CI üzerinde bağımlılıklar ile entegrasyonu ve tam colcon testini tekrarla.
+      Deadman bırakma → arbiter sıfır ve hız üst sınırı uçtan uca henüz doğrulanmadı.
+      Donanımda düğme/eksen ve kopma davranışını sürüş öncesi doğrula.
 
   - id: T-014
     title: "kargo_safety v0 — motion_arbiter + system_state"

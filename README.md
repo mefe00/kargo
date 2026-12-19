@@ -36,8 +36,8 @@ kargo/
 
 1. `docs/00_vizyon_ve_senaryo.md` ve `docs/01_mimari.md`'yi oku.
 2. Ortam: `docs/09_gelistirme_ortami.md`.
-3. Claude Code'u repo kökünde başlat ve `/task next` yaz. İlk görev T-001.
+3. Görev seçimi ve doğrulama için [çalışma kılavuzunu](AGENTS.md) takip et.
 
 ## Durum
 
-Mimari ve görev planı hazır; kod henüz yazılmadı. İlerleme: `tasks/backlog.yaml`.
+P0 tamamlandı. P1 sürüyor. Güncel görevler ve doğrulama kayıtları [backlog](tasks/backlog.yaml) içinde.

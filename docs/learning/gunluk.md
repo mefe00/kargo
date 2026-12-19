@@ -13,6 +13,13 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
 
 ---
 
+## 2026-12-19 · T-013 — Manuel sürüş girişi (ara kayıt)
+- Deadman düğmesi basılı kaldığı sürece hareket komutuna izin verir.
+- Başlangıçta ve veri kesintisinden sonra önce bırakma örneği gerekir.
+- Dönüştürücü yeni zaman damgası üretebilir. Komutun yaşı ilk girdiden hesaplanır.
+- Yayın kesilince arbiter komut süresi dolduğunda sıfırı hedefler. Yavaşlama da zaman alır.
+- Alıştırma olarak `test_reconnect_held_is_denied` testinde kesinti sonrası bırakma ve tekrar basma sırasını incele.
+
 ## 2026-11-19 · T-001 — Repo ve colcon çalışma alanı iskeleti
 - Kavram: **colcon** bir derleme orkestratörüdür (make'i çağıran üst seviye bir "build script" gibi);
   `src/` altında `package.xml` olan her dizini paket sayar, bağımlılık sırasına göre derler.
