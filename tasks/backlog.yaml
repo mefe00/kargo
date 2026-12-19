@@ -458,7 +458,7 @@ tasks:
   - id: T-017
     title: "GPIO çevre birimleri — keypad, kilit, E-stop algılama, (ileride) kapak sensörü"
     phase: P1
-    status: todo
+    status: in_progress
     depends_on: [T-003, T-004, T-005]
     hardware: bench
     read_first: [contracts/plugin_interfaces.yaml, docs/05_guvenlik.md, src/bringup/kargo_config/profiles/dev_proto_v0.yaml]
@@ -479,7 +479,7 @@ tasks:
       - "max_on_ms aşılırsa kilit zorla kapanır ve SafetyEvent yayınlanır (F-11; mock testi + bench)"
     tests: ["gtest: keypad_debounce_test (sahte zaman), lock_max_on_test (MockLock)", "Bench prosedürü"]
     learn: [libgpiod, matris tarama, debounce, pluginlib]
-    notes: "KISMEN BLOCKED (2026-11-19): keypad/kilit/E-stop donanımı yok — bench kriterleri (E-stop ≤50 ms, 16 tuş, kilit darbesi ölçümü, max_on_ms bench kısmı) bekler. Saf mantık ve mock testleri (keypad_debounce_test, lock_max_on_test) donanımsız yapılabilir. T-003 safety-reviewer'dan (N7): /safety/estop_hw std_msgs/Bool, varsayılan false = basılı değil (yasak listesi mantığı); düğüm ölürse mesaj gelmez -> watchdog'a ekle (T-018). Fiziksel güç kesme yine çalışır. T-005'ten: dev_proto_v0'da safety.estop.sense_gpio_chip/sense_line TBD her modu bloke ediyor (sense: jetson_gpio). estop.hardware planned_* iken bench dışı her mod reddedilir (E-1); E-stop takılınca mushroom_button_power_cut yaz. Kilit max_on_ms üst sınırı Q-15 (solenoid veri sayfası) -> params/validation_policy.yaml bounds'a eklenecek."
+    notes: "2026-12-19 · KeypadDebounce ve yalnız testte kullanılan MockLock eklendi. Sahte saatle 16 konum, 50 basış, çoklu tuş, saat gerilemesi, F-11 süre aşımı sınandı. Gerçek GPIO sürücüsü, fiziksel kesici, SafetyEvent ve bench bekliyor. KISMEN BLOCKED (2026-11-19): keypad/kilit/E-stop donanımı yok — bench kriterleri (E-stop ≤50 ms, 16 tuş, kilit darbesi ölçümü, max_on_ms bench kısmı) bekler. Saf mantık ve mock testleri (keypad_debounce_test, lock_max_on_test) donanımsız yapılabilir. T-003 safety-reviewer'dan (N7): /safety/estop_hw std_msgs/Bool, varsayılan false = basılı değil (yasak listesi mantığı); düğüm ölürse mesaj gelmez -> watchdog'a ekle (T-018). Fiziksel güç kesme yine çalışır. T-005'ten: dev_proto_v0'da safety.estop.sense_gpio_chip/sense_line TBD her modu bloke ediyor (sense: jetson_gpio). estop.hardware planned_* iken bench dışı her mod reddedilir (E-1); E-stop takılınca mushroom_button_power_cut yaz. Kilit max_on_ms üst sınırı Q-15 (solenoid veri sayfası) -> params/validation_policy.yaml bounds'a eklenecek."
 
   - id: T-018
     title: "Diagnostics ve health_monitor v1"
