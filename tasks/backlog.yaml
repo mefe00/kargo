@@ -372,6 +372,7 @@ tasks:
     tests: ["launch_testing: joy mesajı enjekte → beklenen TwistStamped"]
     learn: [teleop, deadman prensibi]
     notes: >-
+      2026-12-19 (2) · task/T-013-teleop-release-zero. Güvenlik incelemesi bulgusu: deadman bırakılınca sıfır yayınlanmıyor, frenleme 0.25 s cmd_timeout bekliyordu. teleop_gate artık aktiften pasife geçişte (bırakma, bozuk/bayat giriş, Ctrl-C kapanış) tek damgalı sıfır yayınlıyor. 4 yeni birim testi; launch testi bırakmadan sonra arbiter çıkışının cmd_timeout dolmadan azaldığını ölçüyor (düzeltme olmadan kırmızı doğrulandı, 3/3 yeşil). Safety-reviewer koşullu onay sonrası: spin_once döngüsü + SIGTERM→KeyboardInterrupt ile kapanışta sıfır garanti; basılıyken SIGINT/SIGTERM 4/4 tek sıfır, ~50 ms. Sıfır damgası tetikleyen Joy damgası (sim time uyumu). Açık: joystick fişi çekilip joy_node yaşarken gate tarafı watchdog yok, arbiter zaman aşımı kapsıyor. Sözleşme değişmedi.
       2026-12-19 · task/T-013-teleop, main 2140dac sonrası. T-003 ve T-014 done.
       kargo_bringup/TELEOP.md, launch ve testler eklendi. Yerel ARM64 Jazzy ortamında
       kargo_bringup derlendi, 19 giriş testi ve mevcut arbiter/state_machine ikilileri
