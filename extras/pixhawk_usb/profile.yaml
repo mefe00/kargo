@@ -1,0 +1,9 @@
+# Standalone bench profile. Use the exact USB by-id path, never a wildcard.
+port: ''
+baud: 115200
+system_id: 1
+component_id: 1
+imu_frame: pixhawk_imu_link
+gps_frame: pixhawk_gps_link
+retry_s: 1.0
+stale_s: 2.0
