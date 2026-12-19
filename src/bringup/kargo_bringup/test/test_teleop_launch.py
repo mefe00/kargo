@@ -81,9 +81,13 @@ class TestDeadman(unittest.TestCase):
         source = node.create_subscription(
             TwistStamped, '/test_t013/input', inputs.append, command()
         )
-        result = node.create_subscription(
-            TwistStamped, '/test_t013/output', outputs.append, command()
-        )
+        arrivals = []
+
+        def output(msg):
+            outputs.append(msg)
+            arrivals.append((time.monotonic(), msg.twist.linear.x))
+
+        result = node.create_subscription(TwistStamped, '/test_t013/output', output, command())
 
         # ReadyToTest starts the test before DDS discovery is necessarily complete.
         # The gate must see a release before it can accept the first press.
@@ -126,7 +130,17 @@ class TestDeadman(unittest.TestCase):
         self.assertTrue(all(abs(m.twist.linear.x - cap) < 1e-6 for m in inputs))
         self.assertTrue(outputs, 'No arbiter output during the press')
         self.assertGreater(outputs[-1].twist.linear.x, 0)
+        held = outputs[-1].twist.linear.x
+        inputs.clear()
+        released = time.monotonic()
         drive(False, 0.1)
+        # One explicit zero, so braking does not wait for the arbiter command timeout.
+        self.assertEqual(len(inputs), 1)
+        self.assertEqual(inputs[0].twist.linear.x, 0.0)
+        self.assertEqual(inputs[0].header.frame_id, 'base_link')
+        braking = [t for t, v in arrivals if t >= released and v < held]
+        self.assertTrue(braking, 'Arbiter output did not decrease after release')
+        self.assertLess(braking[0] - released, LIMITS['cmd_timeout_s'])
         inputs.clear()
         outputs.clear()
         drive(False, LIMITS['cmd_timeout_s'] + cap / LIMITS['max_linear_decel_mps2'] + 0.2)

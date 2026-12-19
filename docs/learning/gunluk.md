@@ -301,3 +301,19 @@ Kırmızı malzemeyi Gazebo'da otomatik etiketleyerek iki ayrı kayıt aldık.
 Kayıtları ayırmak komşu karelerin iki gruba birden düşmesini önler.
 Bir tahminin sürüşe etkisini görmek için karardan sonra gelen Nav2 komutunu ölçtük.
 Denemek için depo kökünde `bash tools/sim_vision.sh` çalıştır.
+
+## 2026-12-19 · Deadman bırakınca açık sıfır komutu (T-013)
+
+- Kavram: **açık durdurma ve zaman aşımı**. Önceden deadman bırakılınca teleop yalnızca susuyordu.
+  Arbiter, sıfıra rampalamaya `cmd_timeout_s` (0.25 s) dolunca başlıyordu. 0.4 m/s'de bu yaklaşık
+  10 cm kör ilerleme demek. Artık kapı tek bir damgalı sıfır gönderiyor, frenleme hemen başlıyor.
+- Gömülü benzetme: motoru açıkça kapatmak ile watchdog'un resetlemesini beklemek arasındaki fark.
+  İkisi de gerekli. Açık sıfır hızlı yol, zaman aşımı mesaj kaybolursa yedek katman.
+- Neden tek mesaj? Boşta sürekli sıfır yayınlamak teleop kaynağını gereksiz yere "taze" tutardı.
+  Kayıp durumunu arbiter zaman aşımı zaten kapsıyor.
+- Kapanışta sıfır gönderebilmek için rclpy'nin Ctrl-C işleyicisi kapatıldı
+  (`SignalHandlerOptions.NO`). Aksi halde context önce kapanır ve yayın yapılamaz.
+- Alıştırma: `test_teleop_launch.py` içindeki `self.assertLess(braking[0] - released, ...)`
+  satırının üstüne `print(braking[0] - released)` ekle. `colcon test --packages-select kargo_bringup
+  --ctest-args -R teleop_launch --event-handlers console_direct+` ile bırakmadan frenlemeye
+  kadar geçen gerçek süreyi gör ve 0.25 s ile karşılaştır.

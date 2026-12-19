@@ -16,12 +16,14 @@
 """Validate local input and stamped teleop_twist_joy replies before forwarding."""
 
 import math
+import signal
 
 from geometry_msgs.msg import TwistStamped
 from kargo_common_py.qos import command
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import Joy
 
@@ -36,7 +38,12 @@ def keyboard_axes(keys: set[str]) -> tuple[bool, float, float]:
 
 
 class Gate:
-    """Require a released switch on startup and after corrupt or interrupted input."""
+    """
+    Require a released switch on startup and after corrupt or interrupted input.
+
+    When input stops allowing motion, request one explicit zero so the arbiter starts
+    braking at once instead of after its command timeout.
+    """
 
     def __init__(self, mapping: dict, limits: dict) -> None:
         self.button = mapping['enable_button']
@@ -48,8 +55,22 @@ class Gate:
         self.last = 0
         self.armed = False
         self.pending: tuple[float, float] | None = None
+        self.active = False
+        self.stop_due = False
 
     def accept(self, msg: Joy, now: int) -> bool:
+        moving = self._accept(msg, now)
+        if self.active and not moving:
+            self.stop_due = True
+        self.active = moving
+        return moving
+
+    def take_stop(self) -> bool:
+        """Return True once after motion was allowed and then withdrawn."""
+        due, self.stop_due = self.stop_due, False
+        return due
+
+    def _accept(self, msg: Joy, now: int) -> bool:
         self.pending = None
         stamp = Time.from_msg(msg.header.stamp).nanoseconds
         if (
@@ -89,7 +110,9 @@ class Gate:
 
 
 def main() -> None:
-    rclpy.init()
+    # Keep the context alive on SIGINT/SIGTERM so the final zero can still be sent.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     node = Node('teleop_gate', automatically_declare_parameters_from_overrides=True)
     params = {
         name: node.get_parameter(name).value
@@ -108,9 +131,21 @@ def main() -> None:
     output = node.create_publisher(TwistStamped, '/cmd_vel/teleop', command())
     filtered = node.create_publisher(Joy, '~/filtered', command())
 
+    def stop(stamp: int | None = None) -> None:
+        # Prefer the triggering input stamp: with sim time the arbiter clock may lag ours.
+        now = node.get_clock().now().nanoseconds
+        if stamp is None or not 0 <= now - stamp < gate.timeout:
+            stamp = now
+        zero = TwistStamped()
+        zero.header.stamp = Time(nanoseconds=stamp).to_msg()
+        zero.header.frame_id = 'base_link'
+        output.publish(zero)
+
     def receive(msg: Joy) -> None:
         if gate.accept(msg, node.get_clock().now().nanoseconds):
             filtered.publish(msg)
+        elif gate.take_stop():
+            stop(Time.from_msg(msg.header.stamp).nanoseconds)
 
     def forward(msg: TwistStamped) -> None:
         if gate.check(msg, node.get_clock().now().nanoseconds):
@@ -138,8 +173,14 @@ def main() -> None:
     else:
         node.create_subscription(Joy, '~/raw', receive, qos_profile_sensor_data)
     try:
-        rclpy.spin(node)
+        # Short waits return to Python, so a signal is handled within about 50 ms.
+        while rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=0.05)
+    except KeyboardInterrupt:
+        pass
     finally:
+        if (gate.active or gate.stop_due) and rclpy.ok():
+            stop()  # Best effort. The arbiter timeout still stops a dead source.
         node.destroy_node()
         rclpy.try_shutdown()
 

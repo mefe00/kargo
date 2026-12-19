@@ -120,6 +120,43 @@ def test_reconnect_held_is_denied(gate):
     assert not gate.accept(sample(stamp=NOW + gate.timeout), NOW + gate.timeout)
 
 
+def test_startup_release_requests_no_stop(gate):
+    assert not gate.accept(sample(0, NOW), NOW)
+    assert not gate.accept(sample(0, NOW + 1), NOW + 1)
+    assert not gate.take_stop()
+
+
+def test_release_after_motion_requests_one_stop(gate):
+    gate.accept(sample(0, NOW - 1), NOW)
+    assert gate.accept(sample(stamp=NOW), NOW)
+    assert not gate.take_stop()
+    assert not gate.accept(sample(0, NOW + 1), NOW + 1)
+    assert gate.take_stop()
+    assert not gate.take_stop()
+    assert not gate.accept(sample(0, NOW + 2), NOW + 2)
+    assert not gate.take_stop()
+
+
+@pytest.mark.parametrize('fault', ['nan', 'stale', 'button', 'duplicate', 'reordered'])
+def test_bad_input_during_motion_requests_stop(gate, fault):
+    gate.accept(sample(0, NOW - 1), NOW)
+    assert gate.accept(sample(stamp=NOW), NOW)
+    msg = sample(stamp=NOW + 1)
+    now = NOW + 1
+    if fault == 'nan':
+        msg.axes[0] = float('nan')
+    if fault == 'stale':
+        now += gate.timeout
+    if fault == 'button':
+        msg.buttons[4] = 2
+    if fault == 'duplicate':
+        msg.header.stamp = Time(nanoseconds=NOW).to_msg()
+    if fault == 'reordered':
+        msg.header.stamp = Time(nanoseconds=NOW - 1).to_msg()
+    assert not gate.accept(msg, now)
+    assert gate.take_stop()
+
+
 def test_concurrent_launch_rejected(tmp_path):
     launch = Path(__file__).parents[1] / 'launch/teleop.launch.py'
     reserve = runpy.run_path(str(launch))['_reserve']

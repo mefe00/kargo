@@ -30,9 +30,12 @@ colcon test-result --verbose
   Ana klavye ve SSH terminali uygun değildir. Boşluk basılıyken W/S ileri/geri,
   A/D sol/sağ. Ayrı terminalden süreci kapat. Bağımsız fiziksel E-stop gerekli.
 - /cmd_vel/teleop üzerinde TwistStamped, base_link ve profil hız sınırını kontrol et.
-  Bırakınca yayın kesilmeli. Bağlantı kopunca sürücünün eski girdiyi tekrar
+  Bırakınca tek bir damgalı sıfır komutu gelmeli, ardından yayın kesilmeli. Aktifken
+  bozuk veya bayat giriş ve düğümün Ctrl-C ile kapanması da tek bir sıfır üretir.
+  Böylece arbiter yavaşlamaya zaman aşımını beklemeden başlar. Bağlantı kopunca sürücünün eski girdiyi tekrar
   yayınlamadığını ayrıca doğrula. Tekrar bağlantıda bırakmadan hareket oluşmamalı.
   Bu kontroller başarısızsa sürüşe geçme.
 - F-04 kapsamında son geçerli komutun süresi dolunca arbiter sıfırı hedefler.
+  Bu, sıfır mesajı kaybolursa veya kaynak tamamen susarsa devreye giren yedek katmandır.
   Gerçek durma süresi yavaşlama sınırına da bağlıdır. İkinci başlatma kilidi aynı
   kullanıcı ve ana dizinle sınırlıdır. Farklı makinelerden eşzamanlı yayın yapma.
