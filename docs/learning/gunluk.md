@@ -293,3 +293,11 @@ AMCL, LiDAR taramalarını bilinen haritayla eşleştirerek biriken hatayı düz
 SLAM ayrı bir harita kaydeder. Böylece iki düğüm aynı konum dönüşümünü yayınlamaz.
 Varıştan sonra yeni hız komutunu ve tekerlek ölçümünü birlikte kontrol ettik.
 Denemek için depo kökünde `bash tools/sim_autonomy.sh` çalıştır.
+
+## 2026-12-19 · Kameradan Nav2 hız önerisine
+
+YOLO işaretin kutusunu, SegFormer işaretin piksellerini tahmin eder.
+Kırmızı malzemeyi Gazebo'da otomatik etiketleyerek iki ayrı kayıt aldık.
+Kayıtları ayırmak komşu karelerin iki gruba birden düşmesini önler.
+Bir tahminin sürüşe etkisini görmek için karardan sonra gelen Nav2 komutunu ölçtük.
+Denemek için depo kökünde `bash tools/sim_vision.sh` çalıştır.

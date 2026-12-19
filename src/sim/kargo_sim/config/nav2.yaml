@@ -56,6 +56,7 @@ controller_server:
       allow_reversing: false
 bt_navigator:
   ros__parameters:
+    default_server_timeout: 100
     global_frame: map
     robot_base_frame: base_footprint
     odom_topic: /estimation/odom/local

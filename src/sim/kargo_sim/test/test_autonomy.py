@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import json
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -21,6 +22,7 @@ from campus_map import copy_map, reference
 import numpy as np
 from sensor_msgs.msg import CameraInfo, Image
 from sensor_msgs_py.point_cloud2 import read_points_numpy
+from vision import fresh, infer
 import yaml
 
 
@@ -62,3 +64,25 @@ def test_depth():
     adapt(image, 'depth', Mock())
     assert image.encoding == '16UC1'
     assert list(np.frombuffer(image.data, '<u2')) == [0] * 8 + [2000]
+
+
+def test_zone_models():
+    models = json.loads((Path(__file__).parents[1] / 'autonomy/vision.json').read_text())
+    rgb = np.zeros((480, 640, 3), np.uint8)
+    for shade in [0, 75, 255]:
+        rgb.fill(shade)
+        assert infer(rgb, models)[1] < 0
+    rgb[240:400, :64] = [255, 0, 0]
+    assert infer(rgb, models)[1] < 0
+    rgb[240:400, 190:420] = [225, 20, 10]
+    assert infer(rgb, models)[1] > 0
+
+
+def test_camera_drop_and_stale_commands():
+    now = 1000000000
+    assert fresh(now, now, now - 1, now)
+    assert not fresh(now - 2, now, now - 1, now)
+    assert not fresh(now, now, 0, now - 350000001)
+    assert not fresh(now, now, 0, -1)
+    assert not fresh(now - 250000001, now, 0, now)
+    assert not fresh(now + 1, now, 0, now)

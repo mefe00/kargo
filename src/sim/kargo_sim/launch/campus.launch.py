@@ -137,6 +137,24 @@ def generate_launch_description() -> LaunchDescription:
     urdf = folder / 'kargo.urdf'
     urdf.write_text(xml)
     world = root / 'worlds/sim_campus.sdf'
+    if os.getenv('KARGO_SIM_AUTONOMY') == '1' and os.getenv('KARGO_SIM_VISION') == '1':
+        scene = ET.parse(world)
+        scene.find('./world').append(
+            ET.fromstring("""
+        <model name="paint"><static>true</static><pose>4 1 0.002 0 0 0</pose>
+        <link name="stripe"><visual name="zone">
+        <geometry><box><size>1.5 1.6 0.002</size></box></geometry>
+        <material><ambient>1 0 0 1</ambient><diffuse>1 0 0 1</diffuse>
+        <emissive>0.6 0 0 1</emissive></material></visual></link></model>""")
+        )
+        if os.getenv('KARGO_SIM_SHIFT') == '1':
+            scene.find("./world/model[@name='paint']/pose").text = '5.5 1.15 0.002 0 0 0'
+        if os.getenv('KARGO_SIM_SHIFT') == 'test':
+            scene.find("./world/model[@name='paint']/pose").text = '7 1.05 0.002 0 0 0'
+        if os.getenv('KARGO_SIM_SHIFT') == 'clear':
+            scene.find('./world').remove(scene.find("./world/model[@name='paint']"))
+        world = folder / 'vision.sdf'
+        scene.write(world)
     gz = ExecuteProcess(
         cmd=['gz', 'sim', '-s', '-r', '--headless-rendering', str(world)],
         output='screen',

@@ -20,6 +20,7 @@ from functools import partial
 from kargo_common_py.qos import sensor_image
 import numpy as np
 import rclpy
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import CameraInfo, Image, PointCloud2
 from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
 
@@ -78,7 +79,8 @@ def forward(msg: Image | CameraInfo, channel: str, pub: object, cloud: DepthClou
 
 
 def main() -> None:
-    rclpy.init()
+    # Let Python interrupt spin before invalidating the subscription context.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = rclpy.create_node('kargo_sim_camera')
     cloud = DepthCloud(node)
     for channel in ('depth', 'color'):

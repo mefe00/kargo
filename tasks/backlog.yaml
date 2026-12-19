@@ -888,7 +888,7 @@ tasks:
       - "KARGO_WITH_CUDA=OFF ile paket derlenir, mock ile testler geçer"
     tests: ["gtest: backend_contract_test (mock)", "Jetson performans ölçümü", "launch_testing: F-15"]
     learn: [TensorRT, FP16/INT8, asenkron çıkarım, NITROS, model lisansları]
-    notes: ""
+    notes: "Gazebo CPU deneyi için YOLOv8n ve SegFormer eğitim hattı eklendi. TensorRT ve donanım kabulü bekliyor."
 
   - id: T-063
     title: "Anlamsal hız sınırlama (kişi yakınında yavaşla)"

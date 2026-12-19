@@ -225,8 +225,19 @@ def generate_launch_description() -> LaunchDescription:
             ('cmd_vel_smoothed', '/sim_autonomy/smoothed'),
         ],
     }
+    if os.getenv('KARGO_SIM_VISION') == '1':
+        interpreter = sys.executable
+        if os.getenv('KARGO_SIM_DEEP') == '1':
+            interpreter = str(Path.home() / '.local/share/kargo/ml/bin/python')
+        nodes.append(
+            ExecuteProcess(
+                cmd=[interpreter, '-u', str(here / 'zone.py')], output='screen', on_exit=Shutdown()
+            )
+        )
     for name, pkg in packages.items():
         parameters = [str(nav_path), clock]
+        if name == 'controller_server' and os.getenv('KARGO_SIM_VISION') == '1':
+            parameters.append({'speed_limit_topic': '/sim_zone/limit'})
         if name == 'map_server':
             parameters.append({'yaml_filename': str(maps / 'main.yaml')})
         nodes.append(

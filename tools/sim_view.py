@@ -38,7 +38,7 @@ small{color:#bcd0df}b{color:#48cbea}
 </style>
 <h1>Kargo / Kampüs simülasyonu</h1>
 <p id="state">Veri bekleniyor…</p>
-<canvas width="1120" height="650"></canvas>
+<p id="model"></p><canvas width="1120" height="650"></canvas>
 <p><b>●</b> AMCL konumu ve izlenen rota · 🟠 dropoff_a</p>
 <small id="info"></small>
 <script>
@@ -47,6 +47,7 @@ async function refresh(){
  try {
  const d=await (await fetch('/data',{cache:'no-store'})).json();
  document.querySelector('#state').textContent=d.status;
+ document.querySelector('#model').textContent=d.model||'';
  if(!d.image){g.clearRect(0,0,c.width,c.height);document.querySelector('#info').textContent='';return}
  const img=new Image();img.src='data:image/png;base64,'+d.image;await img.decode();
  c.width=img.width*2;c.height=img.height*2;
@@ -90,7 +91,14 @@ def snapshot() -> dict:
         status = 'Hata · Görev tamamlanmadı'
     elif time.time() - log.stat().st_mtime > 15:
         status = 'Güncelleme yok · Son kayıt'
+    backend = next((s.split('VISION backend ')[1] for s in lines if 'VISION backend ' in s), '')
+    zone = next((s for s in reversed(lines) if 'VISION zone ' in s), '')
+    if zone:
+        backend += ' · ' + (
+            'Son öneri %50 hız sınırı' if 'zone True' in zone else 'Ek hız sınırı yok'
+        )
     return {
+        'model': backend,
         'status': status,
         'points': points,
         'x': meta['origin'][0],
