@@ -78,8 +78,29 @@ class TestDeadman(unittest.TestCase):
         system = node.create_publisher(SystemState, '/test_t013/system', state_latched())
         safety = node.create_publisher(SafetyState, '/test_t013/safety', state_latched())
         inputs, outputs = [], []
-        node.create_subscription(TwistStamped, '/test_t013/input', inputs.append, command())
-        node.create_subscription(TwistStamped, '/test_t013/output', outputs.append, command())
+        source = node.create_subscription(
+            TwistStamped, '/test_t013/input', inputs.append, command()
+        )
+        result = node.create_subscription(
+            TwistStamped, '/test_t013/output', outputs.append, command()
+        )
+
+        # ReadyToTest starts the test before DDS discovery is necessarily complete.
+        # The gate must see a release before it can accept the first press.
+        checks = {
+            'raw joystick': joy.get_subscription_count,
+            'system state': system.get_subscription_count,
+            'safety state': safety.get_subscription_count,
+            'teleop input': source.get_publisher_count,
+            'arbiter output': result.get_publisher_count,
+            'converter input': lambda: node.count_subscribers('/test_t013/teleop_gate/filtered'),
+            'converter output': lambda: node.count_publishers('/test_t013/teleop_gate/scaled'),
+        }
+        deadline = time.monotonic() + 10.0
+        while missing := [name for name, count in checks.items() if not count()]:
+            if time.monotonic() >= deadline:
+                self.fail(f'DDS discovery timed out waiting for {", ".join(missing)}')
+            rclpy.spin_once(node, timeout_sec=0.05)
 
         def drive(pressed, seconds):
             end = time.monotonic() + seconds
@@ -103,6 +124,7 @@ class TestDeadman(unittest.TestCase):
         self.assertTrue(all(m.header.frame_id == 'base_link' for m in inputs))
         cap = LIMITS['teleop_max_linear_mps']
         self.assertTrue(all(abs(m.twist.linear.x - cap) < 1e-6 for m in inputs))
+        self.assertTrue(outputs, 'No arbiter output during the press')
         self.assertGreater(outputs[-1].twist.linear.x, 0)
         drive(False, 0.1)
         inputs.clear()
