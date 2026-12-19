@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<sdf version="1.10">
+  <world name="sim_campus">
+    <physics name="physics" type="ignored">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <light name="sun" type="directional">
+      <direction>-0.4 0.2 -1</direction>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+    </light>
+    <model name="floor">
+      <static>true</static><pose>3 4 -0.05 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>30 20 0.1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>30 20 0.1</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="south">
+      <static>true</static><pose>3 -5 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>28 0.2 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>28 0.2 2</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="north">
+      <static>true</static><pose>3 13 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>28 0.2 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>28 0.2 2</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="west">
+      <static>true</static><pose>-11 4 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>0.2 18 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 18 2</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="east">
+      <static>true</static><pose>17 4 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>0.2 18 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 18 2</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="corridor">
+      <static>true</static><pose>4 2 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>10 0.25 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>10 0.25 2</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="entry_a_left">
+      <static>true</static><pose>10 5 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>2 0.3 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2 0.3 2</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="entry_a_right">
+      <static>true</static><pose>14 5 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>2 0.3 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>2 0.3 2</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="entry_b_left">
+      <static>true</static><pose>-7 7 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>0.3 2 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.3 2 2</size></box></geometry></visual>
+      </link>
+    </model>
+    <model name="entry_b_right">
+      <static>true</static><pose>-7 11 1 0 0 0</pose>
+      <link name="solid">
+        <collision name="collision"><geometry><box><size>0.3 2 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.3 2 2</size></box></geometry></visual>
+      </link>
+    </model>
+  </world>
+</sdf>

@@ -530,7 +530,7 @@ tasks:
   - id: T-020
     title: "kargo_sim — Gazebo Harmonic dijital ikizi"
     phase: P2
-    status: todo
+    status: in_progress
     depends_on: [T-006, T-014, T-005]
     hardware: none
     read_first: [docs/06_test_stratejisi.md, src/bringup/kargo_config/profiles/sim.yaml, src/bringup/kargo_config/sites/sim_campus/site.yaml]
@@ -547,12 +547,12 @@ tasks:
       - "Laptopta gerçek zaman oranı (RTF) ölçüldü, notes'ta (hedef ≥ 0.8)"
     tests: ["contract_test (sim)"]
     learn: [Gazebo Harmonic, sim zamanı, dijital ikiz]
-    notes: "ADR-0009 (2026-11-19): geliştirme Jetson'da, laptopta yalnızca Foxglove; RViz/Gazebo GUI yok. Sim Jetson'da başsız (gz sim -s) + Foxglove ile çalışır ya da devcontainer yeni görevle geri gelir; 'laptopta çalışır' ve RTF kriterleri planlarken buna göre güncellenmeli. T-006'dan: URDF'te kütle/atalet, çarpışma geometrisi ve <gazebo> gz_ros2_control eklenti etiketi (controllers YAML) yok; bu görevde eklenir. sim.yaml NOMİNAL geometri tahminleri içerir (wheel_width_m, body_*, compartment.mount/size_m); dev_proto_v0 ölçülünce silinir, ikiz gerçeği miras alır. gazebo_imu imu_link'te (D435i IMU noktası) olmalı."
+    notes: "2026-12-19 · kargo_sim campus.launch.py, profil URDF, gz_ros2_control, altı sensör akışı ve başsız Jetson testi hazır. T-019 ortak giriş ve tam sözleşme testi bekliyor. ADR-0009 (2026-11-19): geliştirme Jetson'da, laptopta yalnızca Foxglove; RViz/Gazebo GUI yok. Sim Jetson'da başsız (gz sim -s) + Foxglove ile çalışır ya da devcontainer yeni görevle geri gelir; 'laptopta çalışır' ve RTF kriterleri planlarken buna göre güncellenmeli. T-006'dan: URDF'te kütle/atalet, çarpışma geometrisi ve <gazebo> gz_ros2_control eklenti etiketi (controllers YAML) yok; bu görevde eklenir. sim.yaml NOMİNAL geometri tahminleri içerir (wheel_width_m, body_*, compartment.mount/size_m); dev_proto_v0 ölçülünce silinir, ikiz gerçeği miras alır. gazebo_imu imu_link'te (D435i IMU noktası) olmalı."
 
   - id: T-021
     title: "Sim duman testi (headless, otomatik)"
     phase: P2
-    status: todo
+    status: done
     depends_on: [T-020]
     hardware: none
     read_first: [docs/06_test_stratejisi.md]
@@ -562,7 +562,7 @@ tasks:
       - "Test < 2 dk içinde biter, 5 ardışık koşuda kararlı"
     tests: ["launch_testing (S4)"]
     learn: [otomatik sim testleri, deterministik test]
-    notes: ""
+    notes: "2026-12-19 · 5/5 Jetson Harmonic, 8.64–8.77 s, RTF 0.960–0.971. Sim test alanında sahte MANUAL/OK → gerçek motion_arbiter → diff_drive_controller → 0.384–0.389 m ve komut kesilince duruş. src/sim/kargo_sim/test/run.sh"
 
   # ===================================================================== P3
   - id: T-030
