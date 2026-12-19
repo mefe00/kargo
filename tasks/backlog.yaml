@@ -358,7 +358,7 @@ tasks:
   - id: T-013
     title: "Teleop — joystick/klavye, deadman"
     phase: P1
-    status: blocked
+    status: review
     depends_on: [T-003]
     hardware: none
     read_first: [docs/05_guvenlik.md, contracts/topics.yaml]
@@ -377,10 +377,12 @@ tasks:
       kargo_bringup derlendi, 19 giriş testi ve mevcut arbiter/state_machine ikilileri
       13+5 geçti. Pre-commit ve seçili lint temiz. Güvenlik incelemesi koşullu,
       özel klavye erişimi ve tek oturum kilidi eklendi. Sözleşme değişmedi.
-      BLOK: test_teleop_launch teleop_twist_joy bulunamadığı için başlayamadı,
-      joy da eksik, DDS soketleri kısıtlı. Jetson SSH ve GitHub erişimi yok.
-      Jetson/CI üzerinde bağımlılıklar ile entegrasyonu ve tam colcon testini tekrarla.
-      Deadman bırakma → arbiter sıfır ve hız üst sınırı uçtan uca henüz doğrulanmadı.
+      82c6a25 sonrası Jetson Jazzy üzerinde DDS keşfi beklenerek test_release
+      geçti, ayrıca 3/3 tekrar başarılı. Sentetik Joy ile 0.4 m/s sınırı,
+      bırakınca yayın kesilmesi ve arbiter çıkışının sıfıra dönmesi doğrulandı.
+      Yedi paket derlendi. 590 test, 0 hata, 0 başarısız, 25 atlandı.
+      joy ve teleop_twist_joy geçici /tmp/kargo-ros-check/opt/ros/jazzy
+      dizininden kullanıldı. Kalıcı kurulum ve özel GitHub deposuna erişim açık.
       Donanımda düğme/eksen ve kopma davranışını sürüş öncesi doğrula.
 
   - id: T-014

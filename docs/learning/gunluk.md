@@ -13,7 +13,8 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
 
 ---
 
-## 2026-12-19 · T-013 — Manuel sürüş girişi (ara kayıt)
+## 2026-12-19 · T-013 — Manuel sürüş girişi
+- DDS keşfi bitmeden gönderilen ilk bırakma mesajı kaybolabilir. Test önce bağlantıları bekler.
 - Deadman düğmesi basılı kaldığı sürece hareket komutuna izin verir.
 - Başlangıçta ve veri kesintisinden sonra önce bırakma örneği gerekir.
 - Dönüştürücü yeni zaman damgası üretebilir. Komutun yaşı ilk girdiden hesaplanır.
