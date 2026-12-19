@@ -97,3 +97,21 @@ jobs:
             log/latest_test
             build/*/test_results
           retention-days: 7
+
+  sim-clock:
+    name: Gazebo Harmonic to ROS 2 DDS clock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install headless simulator and clock bridge
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ros-jazzy-ros-gz-sim ros-jazzy-ros-gz-bridge ros-jazzy-gz-tools-vendor util-linux
+      - name: Verify local sockets and advancing simulation time across processes
+        run: bash tools/diag/check_sim_clock.sh

@@ -96,3 +96,16 @@ Hangi alanın hangi modu bloke ettiği: `validate --profile <id> --mode bench --
 - `ament_cppcheck` Ubuntu 24.04'teki cppcheck 2.13 yüzünden atlanır (T-004); statik analizi
   CI'daki `clang-tidy` adımı yapar (`.clang-tidy`, uyarılar hata sayılır).
 - S4 Gazebo senaryoları CI'da yok (ağır); T-020 sonrası ayrı/elle tetiklenen iş olarak eklenecek.
+
+### Gazebo ve DDS bağlantı kontrolü
+
+CI içindeki `sim-clock` işi boş bir dünyada saatin ilerlediğini denetler.
+Yerelde depo kökünden `bash tools/diag/check_sim_clock.sh` çalıştırılır.
+Alan 87, keşif LOCALHOST, Gazebo bölümü ve ROS saat konusu sürece özeldir.
+Robot veya motor başlatılmaz. T-020 araç simülasyonu ve S4 teslimat testleri ayrıca gerekir.
+
+- SDF denetimi başarısızsa Gazebo kurulumu ve dünya dosyasını kontrol et.
+- Loopback bind hatası DDS başlamadan oluşur. Çalışma ortamının yerel soket
+  izinlerini kontrol et. Wi-Fi veya GitHub erişimi bu test için gerekli değildir.
+- Saat ilerlemezse sunucu, köprü ve DDS keşif günlüklerini kontrol et.
+  Tek bir saat mesajı geçer sonuç için yeterli değildir.

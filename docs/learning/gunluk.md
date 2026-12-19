@@ -13,6 +13,13 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
 
 ---
 
+## 2026-12-19 · T-007 — Gazebo ve DDS kontrolü
+- ROS 2 süreçleri aynı Jetson üzerinde çalışırken de yerel soketlere ihtiyaç duyabilir.
+- İnternet erişimi ve yerel UDP izni ayrı ayrı sınanır.
+- Boş bir dünya, robot modeli olmadan simülasyon saatini sınamayı sağlar.
+- Artan iki zaman örneği, köprünün veri aktardığını gösterir.
+- Alıştırma olarak `bash tools/diag/check_sim_clock.sh` çıktısında ilk başarısız aşamayı bul.
+
 ## 2026-12-19 · T-013 — Manuel sürüş girişi (ara kayıt)
 - Deadman düğmesi basılı kaldığı sürece hareket komutuna izin verir.
 - Başlangıçta ve veri kesintisinden sonra önce bırakma örneği gerekir.
