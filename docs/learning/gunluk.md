@@ -285,3 +285,11 @@ Her görevin sonunda Claude Code buraya kısa bir "Ne öğrendik?" notu ekler (e
      dışındaki 65.530 kombinasyonun tamamının nasıl `0.0` ürettiğini gör.
   2. `colcon test --packages-select kargo_safety --ctest-args -R arbiter_core_test` komutunu
      çalıştır ve `ArbiterCore`'un ROS olmadan kaç milisaniyede doğrulandığına bak.
+
+## 2026-12-19 · Kampüste otonom teslimat
+
+EKF, tekerlek ve IMU verisiyle aracın yerel hareketini izler.
+AMCL, LiDAR taramalarını bilinen haritayla eşleştirerek biriken hatayı düzeltir.
+SLAM ayrı bir harita kaydeder. Böylece iki düğüm aynı konum dönüşümünü yayınlamaz.
+Varıştan sonra yeni hız komutunu ve tekerlek ölçümünü birlikte kontrol ettik.
+Denemek için depo kökünde `bash tools/sim_autonomy.sh` çalıştır.

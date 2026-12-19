@@ -88,6 +88,8 @@ def model(controller_file: Path, render: bool = True) -> str:
     target = (
         '/test_t021/drive' if os.environ.get('KARGO_SIM_SMOKE') == '1' else '/platform/cmd_vel'
     )
+    if os.environ.get('KARGO_SIM_AUTONOMY') == '1':
+        target = '/sim_autonomy/drive'
     for rule in (
         f'/diff_drive_controller/cmd_vel:={target}',
         '/diff_drive_controller/odom:=/platform/odom/wheel',

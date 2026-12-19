@@ -711,7 +711,9 @@ tasks:
     notes: >-
       2026-12-19 · Tek bölge istasyon hedefi, bilinmeyen/eşzamanlı hedef reddi,
       Nav2 iptal aktarımı ve dropoff_a pozu sahte Nav2 ile doğrulandı.
-      T-031 haritası, tam Nav2 rotası ve filtreler bekliyor. Filtre isteyen
+      Jetson Gazebo üzerinde referans harita ve ardından kaydedilen LiDAR haritasıyla
+      Nav2 dropoff_a hedefine ulaştı. İki koşuda da IDLE ve duruş doğrulandı.
+      T-031 saha haritası ve filtreler bekliyor. Filtre isteyen
       sahalar güvenli biçimde reddediliyor.
 
   - id: T-044

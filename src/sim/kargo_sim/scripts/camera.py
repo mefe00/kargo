@@ -20,7 +20,8 @@ from functools import partial
 from kargo_common_py.qos import sensor_image
 import numpy as np
 import rclpy
-from sensor_msgs.msg import CameraInfo, Image
+from sensor_msgs.msg import CameraInfo, Image, PointCloud2
+from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
 
 
 def adapt(msg: Image | CameraInfo, channel: str, pub: object) -> None:
@@ -35,17 +36,59 @@ def adapt(msg: Image | CameraInfo, channel: str, pub: object) -> None:
     pub.publish(msg)
 
 
+class DepthCloud:
+    """Project sparse depth pixels through the simulated camera intrinsics."""
+
+    def __init__(self, node: object) -> None:
+        self.pub = node.create_publisher(PointCloud2, '/sensors/depth/points', sensor_image())
+        self.info = None
+
+    def observe(self, m: Image | CameraInfo) -> None:
+        if isinstance(m, CameraInfo):
+            self.info = m
+            return
+        info = self.info
+        if (
+            not self.pub.get_subscription_count()
+            or info is None
+            or (m.width, m.height) != (info.width, info.height)
+            or m.encoding != '32FC1'
+            or m.step != m.width * 4
+            or len(m.data) != m.height * m.step
+            or not (info.k[0] > 0 and info.k[4] > 0)
+        ):
+            return
+        z = np.frombuffer(m.data, dtype='>f4' if m.is_bigendian else '<f4').reshape(
+            m.height, m.width
+        )
+        z = z[::8, ::8]
+        v, u = np.nonzero(np.isfinite(z) & (z > 0))
+        z = z[v, u]
+        xyz = np.column_stack(
+            ((8 * u - info.k[2]) * z / info.k[0], (8 * v - info.k[5]) * z / info.k[4], z)
+        )
+        m.header.frame_id = 'camera_depth_optical_frame'
+        self.pub.publish(create_cloud_xyz32(m.header, xyz.astype(np.float32)))
+
+
+def forward(msg: Image | CameraInfo, channel: str, pub: object, cloud: DepthCloud) -> None:
+    if channel == 'depth':
+        cloud.observe(msg)
+    adapt(msg, channel, pub)
+
+
 def main() -> None:
     rclpy.init()
     node = rclpy.create_node('kargo_sim_camera')
+    cloud = DepthCloud(node)
     for channel in ('depth', 'color'):
         for suffix, topic, typ in (('', 'image', Image), ('_info', 'camera_info', CameraInfo)):
             pub = node.create_publisher(typ, f'/sensors/{channel}/{topic}', sensor_image())
             node.create_subscription(
                 typ,
                 f'/kargo_sim/{channel}{suffix}',
-                partial(adapt, channel=channel, pub=pub),
-                sensor_image(),
+                partial(forward, channel=channel, pub=pub, cloud=cloud),
+                2 if channel == 'depth' and not suffix else sensor_image(),
             )
     try:
         rclpy.spin(node)

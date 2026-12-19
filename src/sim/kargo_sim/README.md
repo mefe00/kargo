@@ -36,3 +36,32 @@ ilerleme 0,384–0,389 m, ölçüm aralığında gerçek zaman oranı 0,960–0,
 İlk GPU kısıtlı oturumda yaklaşık 0,19 görüldü. Görüntü mesajlarının tümü
 test abonesine ulaşmadı. Tüm sözleşme kontrolleri ve ortak robot.launch.py
 T-019 ile bütünleştirilecek. Nav2 rotası ve fiziksel sürüş bu testin dışında.
+
+## Kampüste otonom istasyon denemesi
+
+Jazzy çalışma alanını symlink-install ile derledikten sonra depo kökünde çalıştırın.
+Aynı makinede ROS alanı 89'u bu denemeye ayırın. Betik yerel keşif ve ayrı
+Gazebo bölümü kullanır. Sahte motor geri bildirimi ve acil duruş girişi ile
+arbiter çıkışı /sim_autonomy altında kalır. Fiziksel sürücü başlatılmaz.
+
+```bash
+bash tools/sim_autonomy.sh
+run=$(cat ~/.local/share/kargo/runs/latest-path)
+cat "$run/success"
+bash tools/sim_autonomy.sh "$run/observed/main.yaml"
+```
+
+İlk koşuda dünya geometrisinden referans harita üretilir. Teker odometrisi ve
+IMU simüle edilir. EKF yerel hareketi izler. AMCL bilinen başlangıçtan itibaren
+LiDAR taramalarını haritayla eşleştirir. SLAM Toolbox ayrı bir harita çıkarır
+ve map → odom dönüşümünü yayınlamaz. İkinci koşuda ilk sürüşün LiDAR haritası
+kullanılır. Yalnızca aynı simülasyonda üretilmiş haritaları verin.
+
+Nav2, dropoff_a için rota üretir. Lazer ve derinlik noktaları yerel engel
+haritasını ve çarpışma denetimini besler. Başarı için istasyona varış, IDLE,
+yeni sıfır hız komutu, durmuş teker odometrisi ve SLAM kaydı aranır.
+Her koşunun launch.log, observed/main.yaml, main.pgm ve campus.posegraph
+dosyaları ayrı saklanır. Hatalı koşu da kısmi harita bırakabilir.
+Başarıyı betiğin sıfır çıkış kodu ve success dosyasıyla kontrol edin.
+Konum tahmini bağımsız ölçüm değildir. Saha kalibrasyonu ve gerçek sürüş
+testleri ayrıca gereklidir.
