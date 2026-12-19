@@ -1,6 +1,12 @@
 # T-013 · Manuel giriş doğrulaması
 
-Durum **blocked**. Gerçek sürüş onayı yok. Bu launch motorları başlatmaz veya MANUAL istemez.
+Durum **review**. Hedef kullanımda joystick uzak operatör bilgisayarına bağlanır.
+Jetson üzerindeki USB bağlantısı yalnızca geçici tezgah testi içindir.
+Mevcut launch joystick sürücüsünü yerel başlatır. Uzak bağlantı henüz uygulanmadı.
+Araç tarafında komut tazeliği ve hız sınırları denetlenmeli. Bağlantı kesildiğinde
+eski komutlar tekrarlanmamalı, yeniden bağlantıda düğme bırakılıp tekrar basılmalıdır.
+
+Gerçek sürüş onayı yok. Bu launch motorları başlatmaz veya MANUAL istemez.
 Önce ROS Jazzy ortamında joy, teleop_twist_joy ve python3-evdev bağımlılıklarını doğrula.
 Proje ortamını yükle. Donanım yazılımı çalışmayan, ayrı bir ROS alanında test et.
 

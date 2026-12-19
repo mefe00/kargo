@@ -383,6 +383,8 @@ tasks:
       Yedi paket derlendi. 590 test, 0 hata, 0 başarısız, 25 atlandı.
       joy ve teleop_twist_joy geçici /tmp/kargo-ros-check/opt/ros/jazzy
       dizininden kullanıldı. Kalıcı kurulum ve özel GitHub deposuna erişim açık.
+      Hedef kullanımda joystick uzak operatör bilgisayarındadır. Jetson USB
+      yalnızca tezgah testi içindir. Uzak aktarım ve ağ kopma testi bekliyor.
       Donanımda düğme/eksen ve kopma davranışını sürüş öncesi doğrula.
 
   - id: T-014
